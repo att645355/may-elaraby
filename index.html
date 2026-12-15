@@ -666,7 +666,14 @@ async function boot() {
       };
       await ref.set(doc).catch(e => console.warn("create user", e.code));
       S.me = doc;
-    } else { S.me = { id: fu.uid, ...snap.data() }; }
+    } else {
+      S.me = { id: fu.uid, ...snap.data() };
+      const admins2 = (S.settings.adminEmails || []).map(e => String(e).toLowerCase());
+      if (S.me.role !== "admin" && admins2.includes(String(S.me.email || "").toLowerCase())) {
+        S.me = { ...S.me, role: "admin" };
+        await ref.set({ role: "admin" }, { merge: true }).catch(() => { });
+      }
+    }
     subscribeAll(); render();
   });
 }
@@ -827,7 +834,8 @@ function parse() {
   const p = h.split("/").filter(Boolean);
   return { parts: p, base: p[0] || "home", id: p[1] || "", sub: p[2] || "" };
 }
-const isAdmin = () => !!(S.me && S.me.role === "admin");
+const isAdmin = () => !!(S.me && (S.me.role === "admin" ||
+  ((S.settings.adminEmails || []).map(e => String(e).toLowerCase()).includes(String(S.me.email || "").toLowerCase()))));
 
 /* ------------------------------ toast / modal ------------------------------ */
 let toastT;
