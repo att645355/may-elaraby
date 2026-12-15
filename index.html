@@ -50,6 +50,8 @@ img{max-width:100%;display:block}
 .btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
 
 /* ============ public nav ============ */
+.nav-float{position:absolute;top:0;inset-inline:0;z-index:60;padding:16px 0;background:none!important;box-shadow:none!important}
+.nav-float+.page{padding-top:100px}
 .nav{position:sticky;top:0;z-index:60;padding:16px 0;transition:background .3s,box-shadow .3s,backdrop-filter .3s}
 .nav.dark{background:transparent}
 .nav.solid{background:rgba(244,245,239,.82);backdrop-filter:blur(18px) saturate(1.4);box-shadow:0 1px 0 rgba(11,12,14,.06)}
@@ -77,7 +79,7 @@ img{max-width:100%;display:block}
 .hero::after{content:"";position:absolute;inset:0;opacity:.55;
   background-image:linear-gradient(rgba(255,255,255,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.045) 1px,transparent 1px);
   background-size:74px 74px;mask-image:radial-gradient(120% 90% at 50% 0%,#000 30%,transparent 78%)}
-.hero-in{position:relative;z-index:2;display:grid;grid-template-columns:1.02fr .98fr;gap:30px;align-items:center;padding:34px 0 54px;min-height:min(760px,86vh)}
+.hero-in{position:relative;z-index:2;display:grid;grid-template-columns:1.02fr .98fr;gap:30px;align-items:center;padding:120px 0 54px;min-height:min(800px,90vh)}
 .hero-copy{max-width:560px}
 .eyebrow{display:inline-flex;align-items:center;gap:9px;font-family:var(--en);font-size:11.5px;letter-spacing:.22em;text-transform:uppercase;font-weight:600;color:rgba(255,255,255,.62)}
 .eyebrow i{width:7px;height:7px;border-radius:50%;background:var(--lime);box-shadow:0 0 0 4px rgba(199,228,44,.18)}
@@ -406,9 +408,9 @@ img{max-width:100%;display:block}
 
 /* ============ responsive ============ */
 @media (max-width:1040px){
-  .hero-in{grid-template-columns:1fr;gap:10px;padding-bottom:30px}
-  .hero-copy{max-width:none}
-  .hero-visual{height:min(520px,58vh);min-height:400px;margin-top:10px}
+  .hero-in{grid-template-columns:1fr;gap:6px;padding:96px 0 26px;min-height:0}
+  .hero-copy{max-width:none;display:contents}
+  .hero-visual{height:min(520px,58vh);min-height:400px;margin-top:10px;order:4}
   .board-card{width:160px;bottom:20px;inset-inline-start:0}
   .about-in,.pay-in{grid-template-columns:1fr;gap:34px;padding:56px 0}
   .course-grid,.steps{grid-template-columns:1fr 1fr}
@@ -428,14 +430,14 @@ img{max-width:100%;display:block}
   .wrap{padding:0 18px}
   .nav-links a{display:none}
   .nav-links a.keep{display:block}
-  .hero{margin-top:-84px;padding-top:84px;border-radius:0 0 30px 30px}
+  .hero{border-radius:0 0 30px 30px}
   .hero h1{font-size:clamp(40px,11vw,58px)}
   .hero .lede{font-size:15.5px}
   .hero-meta{gap:16px}
-  .hero-visual{height:420px}
-  .board-card{width:132px;inset-inline-start:-6px;bottom:14px}
-  .avatar-chip{top:6px;padding:5px 12px 5px 5px}
-  .avatar-chip img{width:32px;height:32px}
+  .hero-visual{height:360px;min-height:0;order:4;margin-top:18px}
+  .hero-meta{order:5;margin-top:22px;padding-top:20px}
+  .hero-note,.float-chip{display:none}
+  .board-card{width:120px;inset-inline-start:0;bottom:10px}
   .float-chip.c1{top:70px;font-size:10px;padding:7px 11px}
   .float-chip.c2{display:none}
   .sec{padding:64px 0}
@@ -861,12 +863,12 @@ const brand = (cls = "") => `<a class="brand ${cls}" href="#/">
   <span class="brand-txt">مي العربي<small>MAY EL-ARABY</small></span></a>`;
 
 function nav(dark) {
-  return `<header class="nav ${dark ? "dark on-dark" : ""}" id="nav"><div class="wrap nav-in">
+  return `<div class="nav-float ${dark ? "on-dark" : ""}"><div class="wrap nav-in">
     <span class="grow"></span>
     ${S.me
       ? `<a class="btn btn-lime btn-sm" href="${isAdmin() ? "#/admin" : "#/me"}">${isAdmin() ? "لوحة التحكم" : "كورساتي"}</a>`
       : `<a class="btn btn-lime btn-sm" href="#/login">تسجيل الدخول</a>`}
-  </div></header>`;
+  </div></div>`;
 }
 
 function publicShell(inner, noFoot) {
@@ -930,7 +932,6 @@ function viewHome() {
         <div class="glow"></div><div class="glow-ring"></div><div class="glow-ring b"></div>
         <img class="cutout" src="images/teacher.png" alt="مي العربي">
         <div class="cutout-mask"></div>
-        <div class="avatar-chip"><img src="images/avatar.jpg" alt=""><span><b>مي العربي</b><small>مدرسة إنجليزي</small></span></div>
         <div class="float-chip c1">Present Simple</div>
         <div class="float-chip c2">Unit 7</div>
         <div class="hero-note"><i></i>SCROLL</div>
