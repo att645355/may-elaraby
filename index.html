@@ -894,6 +894,7 @@ function render() {
   const app = $("#app");
   if (!S.loaded) { app.innerHTML = `<div style="min-height:100dvh;display:grid;place-items:center;background:#0B0C0E;color:#C7E42C;font-family:var(--en)">MAY EL-ARABY</div>`; return; }
   const r = parse(); S.route = r;
+  if (S.me && r.base === "login") { const t = isAdmin() ? "/admin" : "/me"; if (location.hash !== "#" + t) { location.replace("#" + t); return; } }
   const prev = render._last; render._last = location.hash;
   if (r.base === "admin") app.innerHTML = isAdmin() ? viewAdmin(r) : viewLogin("admin");
   else if (PUBLIC.includes(r.base)) app.innerHTML = r.base === "home" ? viewHome() : r.base === "courses" ? publicShell(viewCourses()) : viewLogin(r.id);
