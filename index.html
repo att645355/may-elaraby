@@ -498,24 +498,8 @@ input[type=file]{display:none}
 }
 
 /* about button + panel */
-.about-btn{display:flex;align-items:center;gap:11px;padding:6px 16px 6px 6px;border-radius:999px;background:rgba(255,255,255,.07);transition:.2s}
-.about-btn:hover{background:rgba(255,255,255,.12)}
-.about-btn img{width:40px;height:40px;border-radius:50%;object-fit:cover;object-position:50% 18%;flex:none}
-.about-btn b{display:block;font-size:11px;letter-spacing:.14em;font-weight:600;color:#fff}
-.about-btn small{display:block;font-size:11px;color:rgba(255,255,255,.5);font-weight:700;margin-top:2px}
-.about-panel{display:grid;grid-template-columns:200px 1fr;gap:20px;align-items:start}
-.ap-img{position:relative;border-radius:120px 120px 18px 18px;overflow:hidden;aspect-ratio:3/4;background:#EDEFE4}
-.ap-img img{width:100%;height:100%;object-fit:cover;object-position:50% 25%}
-.ap-badge{position:absolute;bottom:8px;left:50%;translate:-50% 0;background:var(--lime);color:var(--ink);font-size:9px;font-weight:600;letter-spacing:.12em;padding:5px 10px;border-radius:999px;white-space:nowrap}
-.ap-txt p{font-size:14px;line-height:1.95;color:#3A4046;margin-bottom:12px}
-.ap-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:16px}
-.ap-stats div{background:var(--paper);border-radius:14px;padding:12px}
-.ap-stats b{display:block;font-family:var(--en);font-size:20px;font-weight:700}
-.ap-stats span{font-size:11px;color:var(--muted);font-weight:700}
 @media (max-width:720px){
-  .about-panel{grid-template-columns:1fr;gap:16px}
-  .ap-img{max-width:170px;margin:0 auto}
-  .foot-bot{justify-content:center;text-align:center}
+      .foot-bot{justify-content:center;text-align:center}
 }
 </style>
 </head>
@@ -915,15 +899,11 @@ function footer() {
     <div class="foot-in">
       <div>${brand()}<p>مدرسة إنجليزي. كورسات بالفيديو، واجبات وامتحانات، ومتابعة من المدرسة.</p></div>
       <div class="foot-links">
-        <div><b>المدرسة</b><a href="#/courses">الكورسات</a><a href="#/#how">إزاي بتشتغل</a><a href="#" data-act="about">عن المدرسة</a></div>
+        <div><b>المدرسة</b><a href="#/courses">الكورسات</a><a href="#/#how">إزاي بتشتغل</a></div>
         <div><b>حسابك</b><a href="#/login">تسجيل الدخول</a><a href="#/me">كورساتي</a></div>
       </div>
     </div>
     <div class="foot-bot">
-      <button class="about-btn" data-act="about">
-        <img src="images/avatar.jpg" alt="">
-        <span><b class="en">MAY EL-ARABY</b><small>عن المدرسة</small></span>
-      </button>
       <div class="socials"><span title="إنستجرام">${ic("instagram")}</span><span title="فيسبوك">${ic("facebook")}</span><span title="واتساب">${ic("whatsapp")}</span></div>
       <span>© ${new Date().getFullYear()} مي العربي — كل الحقوق محفوظة.</span>
     </div>
@@ -1302,22 +1282,6 @@ function viewTask(tid) {
 }
 
 /* ------------------------------ about panel ------------------------------ */
-function openAbout() {
-  const pub = S.courses.filter(c => c.published !== false);
-  openModal(`<div class="modal-h"><h2>عن المدرسة</h2><button class="x" data-act="close">${ic("x")}</button></div>
-    <div class="about-panel">
-      <div class="ap-img"><img src="images/portrait.jpg" alt="مي العربي"><span class="ap-badge en">MAY EL-ARABY</span></div>
-      <div class="ap-txt">
-        <p>مدرسة إنجليزي. الشرح بالعربي والإنجليزي مع بعض، خطوة خطوة، وكل درس وراه تدريب صغير عشان المعلومة تثبت.</p>
-        <p>مش محتاج تحفظ. محتاج تفهم القاعدة، وتشوفها في جملة، وتستخدمها بنفسك. عشان كده كل درس فيه فيديو، وكل درس وراه واجب أو امتحان قصير.</p>
-        <div class="ap-stats">
-          <div><b class="en">${num(pub.length)}</b><span>كورسات</span></div>
-          <div><b class="en">${num(pub.reduce((x, c) => x + countLessons(c), 0))}</b><span>درس فيديو</span></div>
-          <div><b class="en">${num(pub.reduce((x, c) => x + countTasks(c), 0))}</b><span>واجب وامتحان</span></div>
-        </div>
-      </div>
-    </div>`);
-}
 
 /* ------------------------------ payment ------------------------------ */
 function openPay(cid) {
@@ -1653,7 +1617,6 @@ document.addEventListener("click", async e => {
       await DB.put("enroll", { id: "e_" + S.me.id + "_" + cid, uid: S.me.id, courseId: cid, status: "active", createdAt: Date.now() });
       toast("الكورس اتفعّل، يلا نبدأ"); render();
     },
-    about: () => openAbout(),
     showshot: () => { const p = byId(S.pays, id); if (p && p.shot) openModal(`<div class="modal-h"><h2>إيصال الدفع</h2><button class="x" data-act="close">${ic("x")}</button></div><img src="${p.shot}" style="width:100%;border-radius:16px">`); else toast("مفيش صورة مرفقة"); },
     /* admin */
     newcourse: () => openCourseModal(),
