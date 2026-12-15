@@ -1413,7 +1413,11 @@ function adminDash() {
 function adminCourses() {
   const list = S.courses.slice().sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
   return `<div class="adm-top"><div><h1>الكورسات</h1><p>${list.length} كورس. الصورة والكابشن والسعر من هنا.</p></div>
-    <button class="btn btn-dark btn-sm" data-act="new-course">${ic("plus")} كورس جديد</button></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn btn-soft btn-sm" data-act="seed-demo">كورسات ديمو</button>
+      <button class="btn btn-soft btn-sm" data-act="clear-demo">مسح الديمو</button>
+      <button class="btn btn-dark btn-sm" data-act="new-course">${ic("plus")} كورس جديد</button>
+    </div></div>
     <div class="card">
       ${list.length ? list.map(c => {
     const ls = S.lessons.filter(l => l.courseId === c.id).length;
@@ -1648,7 +1652,7 @@ function openUserModal(id) {
 document.addEventListener("click", async e => {
   const el = e.target.closest("[data-act]");
   if (!el) return;
-  const act = el.dataset.act, id = el.dataset.id, cid = el.dataset.course;
+  const act = (el.dataset.act || "").replace(/-/g, ""), id = el.dataset.id, cid = el.dataset.course;
   const A = {
     go: () => { if (el.dataset.href) go(el.dataset.href.replace(/^#/, "")); },
     scroll: () => {
@@ -1668,6 +1672,33 @@ document.addEventListener("click", async e => {
     },
     showshot: () => { const p = byId(S.pays, id); if (p && p.shot) openModal(`<div class="modal-h"><h2>إيصال الدفع</h2><button class="x" data-act="close">${ic("x")}</button></div><img src="${p.shot}" style="width:100%;border-radius:16px">`); else toast("مفيش صورة مرفقة"); },
     /* admin */
+    seeddemo: async () => {
+      if (!confirm("هضيف ٤ كورسات تجريبية (ديمو) عشان تشوف الشكل. تحب أكمل؟")) return;
+      const D = [
+        { id: "demo_c1", title: "تالتة ثانوي — المنهج كامل", caption: "شرح كامل لمنهج تالتة ثانوي، درس درس، مع واجب وامتحان بعد كل وحدة.", level: "ثانوي", price: 450, order: 1, image: "images/board.jpg", published: true, demo: true },
+        { id: "demo_c2", title: "جرامر من الصفر", caption: "القواعد الأساسية بالعربي والإنجليزي، من أول الأزمنة لحد الجمل الشرطية.", level: "مبتدئ", price: 0, order: 2, image: "images/board-photo.jpg", published: true, demo: true },
+        { id: "demo_c3", title: "محادثة يومية — Speaking", caption: "اتكلم من أول يوم: مواقف الحياة اليومية، نطق، وجمل جاهزة تستخدمها فورًا.", level: "متوسط", price: 300, order: 3, image: "images/portrait.jpg", published: true, demo: true },
+        { id: "demo_c4", title: "كلمات وتعبيرات — Vocabulary", caption: "أهم ٥٠٠ كلمة وتعبير في الإنجليزي، مقسمة على موضوعات سهلة الحفظ.", level: "كل المستويات", price: 0, order: 4, image: "images/avatar.jpg", published: true, demo: true },
+      ];
+      for (const c of D) await DB.put("courses", { ...c, createdAt: Date.now() });
+      await DB.put("lessons", { id: "demo_l1", courseId: "demo_c1", title: "الوحدة الأولى: الأزمنة", video: "https://www.youtube.com/watch?v=Qb5P2x5g0bY", note: "شوف الفيديو للآخر وبعدها حل الواجب عشان الدرس اللي بعده يفتح.", order: 1, demo: true });
+      await DB.put("tasks", { id: "demo_t1", courseId: "demo_c1", lessonId: "demo_l1", title: "واجب الوحدة الأولى", type: "homework", required: true, questions: [], order: 1, demo: true });
+      await DB.put("tasks", { id: "demo_t2", courseId: "demo_c1", lessonId: "demo_l1", title: "امتحان الوحدة الأولى", type: "exam", required: false, order: 2, demo: true,
+        questions: [ { q: "I ____ to school every day.", options: ["go", "goes", "going", "gone"], a: 0 },
+                     { q: "She ____ English since 2020.", options: ["studies", "study", "has studied", "studying"], a: 2 },
+                     { q: "They ____ TV when I called.", options: ["watch", "watched", "were watching", "watches"], a: 2 } ] });
+      for (const cid2 of D.map(x => x.id)) await syncCourseCounts(cid2);
+      toast("٤ كورسات ديمو اتضافوا"); render();
+    },
+    cleardemo: async () => {
+      const dc = S.courses.filter(c => c.demo).map(c => c.id);
+      if (!dc.length) return toast("مفيش كورسات ديمو");
+      if (!confirm("هحذف " + dc.length + " كورس ديمو وكل دروسهم وواجباتهم. متأكد؟")) return;
+      for (const id2 of S.tasks.filter(t => t.demo).map(t => t.id)) await DB.del("tasks", id2);
+      for (const id2 of S.lessons.filter(l => l.demo).map(l => l.id)) await DB.del("lessons", id2);
+      for (const id2 of dc) await DB.del("courses", id2);
+      toast("الديمو اتمسح"); render();
+    },
     newcourse: () => openCourseModal(),
     delcourse: async () => {
       if (!confirm("هتحذف الكورس وكل فيديوهاته ومهامه. متأكد؟")) return;
