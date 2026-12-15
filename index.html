@@ -606,6 +606,7 @@ async function boot() {
   fb.db = firebase.firestore();
   fb.auth = firebase.auth();
   fb.auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(() => { });
+  S.loaded = true; render();
   fb.db.collection("may_meta").doc("main").onSnapshot(d => {
     S.settings = d.exists ? { id: "main", ...d.data() } : { id: "main" };
     render();
