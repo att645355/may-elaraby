@@ -533,6 +533,11 @@ input[type=file]{display:none}
 .todo>svg{width:18px;height:18px;flex:none;color:var(--muted)}
 .todo b{line-height:1.5}
 .todo small{display:block;margin-top:2px;line-height:1.5}
+
+.hero-art{position:absolute;inset:0;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 30px 60px rgba(0,0,0,.45))}
+
+/* mobile: keep the SCROLL cue off the hero ghost word */
+@media (max-width:720px){.hero-visual .hero-note{display:none}}
 </style>
 </head>
 <body>
@@ -1059,12 +1064,51 @@ function viewHome() {
       <div class="hero-visual">
         <div class="hero-word">ENGLISH</div>
         <div class="glow"></div><div class="glow-ring"></div><div class="glow-ring b"></div>
-        <img class="cutout" src="images/teacher.png" alt="مي العربي">
-        <div class="cutout-mask"></div>
+        <svg class="hero-art" viewBox="0 0 620 700" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+          <defs>
+            <linearGradient id="pg" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#E9EADF"/>
+            </linearGradient>
+            <linearGradient id="scr" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#C7E42C" stop-opacity=".30"/><stop offset="1" stop-color="#C7E42C" stop-opacity=".05"/>
+            </linearGradient>
+          </defs>
+          <g>
+            <rect x="196" y="150" width="228" height="146" rx="12" fill="#0B0C0E" stroke="#FFFFFF" stroke-opacity=".16"/>
+            <rect x="208" y="162" width="204" height="112" rx="6" fill="url(#scr)"/>
+            <text x="310" y="228" text-anchor="middle" font-family="Inter,Arial" font-size="34" font-weight="700" fill="#C7E42C" letter-spacing="4">ABC</text>
+            <path d="M168 296h284l30 34H138z" fill="#16181B" stroke="#FFFFFF" stroke-opacity=".12"/>
+            <rect x="272" y="306" width="76" height="7" rx="3.5" fill="#FFFFFF" fill-opacity=".18"/>
+          </g>
+          <g font-family="Inter,Arial" font-weight="700">
+            <circle cx="104" cy="196" r="27" fill="#C7E42C"/><text x="104" y="207" text-anchor="middle" font-size="24" fill="#0B0C0E">A</text>
+            <circle cx="524" cy="236" r="22" fill="#F4F4EE"/><text x="524" y="245" text-anchor="middle" font-size="20" fill="#0B0C0E">B</text>
+            <circle cx="150" cy="112" r="16" fill="#FFFFFF" fill-opacity=".14"/><text x="150" y="119" text-anchor="middle" font-size="15" fill="#FFFFFF" fill-opacity=".8">C</text>
+            <circle cx="560" cy="118" r="13" fill="#C7E42C" fill-opacity=".5"/>
+          </g>
+          <g>
+            <path d="M62 424 300 392v150L62 574z" fill="url(#pg)"/>
+            <path d="M538 424 300 392v150l238 32z" fill="url(#pg)"/>
+            <path d="M300 392v150" stroke="#0B0C0E" stroke-opacity=".18" stroke-width="3"/>
+            <g stroke="#0B0C0E" stroke-opacity=".22" stroke-width="5" stroke-linecap="round">
+              <path d="M96 452l150-20"/><path d="M96 484l170-22"/><path d="M96 516l132-18"/>
+              <path d="M356 430l150 18"/><path d="M356 462l170 20"/><path d="M356 494l128 16"/>
+            </g>
+            <path d="M96 540l120-16" stroke="#B3D211" stroke-width="8" stroke-linecap="round"/>
+            <path d="M356 512l150 18" stroke="#B3D211" stroke-width="8" stroke-linecap="round"/>
+          </g>
+          <g transform="rotate(-8 300 630)">
+            <rect x="150" y="618" width="230" height="26" rx="6" fill="#C7E42C"/>
+            <path d="M380 618h34l22 13-22 13h-34z" fill="#F4F4EE"/>
+            <path d="M414 626l18 5-18 5z" fill="#0B0C0E"/>
+            <rect x="150" y="618" width="34" height="26" rx="6" fill="#8FA31A"/>
+          </g>
+          <ellipse cx="300" cy="676" rx="150" ry="9" fill="#000000" opacity=".3"/>
+          </g>
+        </svg>
         <div class="float-chip c1">Present Simple</div>
         <div class="float-chip c2">Unit 7</div>
         <div class="hero-note"><i></i>SCROLL</div>
-        <figure class="board-card"><img src="images/board.jpg" alt="سبورة الحصة"><figcaption><span>Unit 7</span><b>Meeting people</b></figcaption></figure>
       </div>
     </div>
   </section>
