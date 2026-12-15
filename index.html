@@ -727,7 +727,15 @@ const Auth = {
     if (DEMO) { openLoginDemo("google"); return; }
     const p = new firebase.auth.GoogleAuthProvider();
     p.setCustomParameters({ prompt: "select_account" });
-    try { await fb.auth.signInWithPopup(p); } catch (e) { toast(authErr(e)); }
+    try {
+      await fb.auth.signInWithPopup(p);
+    } catch (e) {
+      const c = (e && e.code) || "";
+      if (/popup-blocked|popup-closed-by-user|operation-not-supported|cancelled-popup-request|web-storage-unsupported/.test(c)) {
+        try { await fb.auth.signInWithRedirect(p); return; } catch (e2) { toast(authErr(e2)); return; }
+      }
+      toast(authErr(e));
+    }
   },
   async email(email, pass, mode, extra = {}) {
     if (DEMO) {
