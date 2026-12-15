@@ -519,6 +519,12 @@ input[type=file]{display:none}
 .course-card .thumb .tag.paid{background:var(--lime);color:var(--ink)}
 
 .auto-note{display:inline-block;background:#FFF4D6;color:#7A5B00;font-size:12.5px;font-weight:800;padding:8px 14px;border-radius:999px;margin-bottom:14px}
+
+/* neutral letter avatar for accounts with no photo */
+.avt{display:inline-grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--lime-soft);color:#41500A;font-family:var(--ar);font-weight:900;font-size:15px;flex:none;line-height:1;user-select:none}
+.who .avt{width:36px;height:36px}
+.tbl .u .avt{width:32px;height:32px;font-size:13px}
+.avt-lg{width:72px;height:72px;font-size:28px}
 </style>
 </head>
 <body>
@@ -963,6 +969,11 @@ function afterRender(scroll) {
 }
 
 /* ------------------------------ chrome ------------------------------ */
+const initial = (n) => { const s = String(n || "").trim(); return s ? Array.from(s)[0] : "؟"; };
+const avatarHTML = (u, extra = "") => (u && u.photo)
+  ? `<img class="${extra}" src="${esc(u.photo)}" alt="">`
+  : `<span class="avt ${extra}">${esc(initial(u && u.name))}</span>`;
+
 const brand = (cls = "") => `<a class="brand ${cls}" href="#/">
   <span class="brand-mark"><svg viewBox="0 0 40 40" fill="none"><path d="M11 29V11l9 10 9-10v18" stroke="#0B0C0E" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
   <span class="brand-txt">مي العربي<small>MAY EL-ARABY</small></span></a>`;
@@ -1126,7 +1137,7 @@ function appShell(inner) {
       ${brand()}<div class="grow"></div>
       <a class="btn btn-soft btn-sm" href="#/courses">الكورسات</a>
       ${isAdmin() ? `<a class="btn btn-dark btn-sm" href="#/admin">لوحة التحكم</a>` : ""}
-      <a class="who" href="#/profile"><img src="${esc(me.photo || "images/avatar.jpg")}" alt=""><span><b>${esc(me.name || "")}</b><small>${isAdmin() ? "أدمن" : "طالب"}</small></span></a>
+      <a class="who" href="#/profile">${avatarHTML(me)}<span><b>${esc(me.name || "")}</b><small>${isAdmin() ? "أدمن" : "طالب"}</small></span></a>
       <button class="icobtn" data-act="logout" title="خروج">${ic("logout")}</button>
     </div></header>
     <main class="page"><div class="wrap">${inner}</div></main>
@@ -1209,7 +1220,7 @@ function viewProfile() {
   <div style="max-width:560px">
     <div class="panel" style="margin-bottom:16px">
       <div style="display:flex;gap:16px;align-items:center;margin-bottom:20px">
-        <img src="${esc(me.photo || "images/avatar.jpg")}" style="width:72px;height:72px;border-radius:50%;object-fit:cover;object-position:50% 20%;background:var(--lime-soft)">
+        ${avatarHTML(me, "avt-lg")}
         <div><b style="font-size:18px">${esc(me.name || "")}</b><div style="color:var(--muted);font-size:13px;font-weight:700">${esc(me.email || "")}</div></div>
       </div>
       <form data-form="profile">
@@ -1463,7 +1474,7 @@ function adminDash() {
       <div class="card-h"><h2>طلبات دفع منتظرة</h2><a class="link-arrow" href="#/admin/payments" style="font-size:12.5px">الكل ${ic("arrow")}</a></div>
       ${pend.length ? `<table class="tbl"><thead><tr><th>الطالب</th><th>الكورس</th><th>المبلغ</th><th>الطريقة</th><th></th></tr></thead><tbody>
         ${pend.slice(0, 5).map(p => { const u = byId(S.users, p.uid) || {}; const c = byId(S.courses, p.courseId) || {}; return `<tr>
-          <td><div class="u"><img src="${esc(u.photo || "images/avatar.jpg")}"><div><b>${esc(u.name || "—")}</b><small>${esc(u.email || "")}</small></div></div></td>
+          <td><div class="u">${avatarHTML(u)}<div><b>${esc(u.name || "—")}</b><small>${esc(u.email || "")}</small></div></div></td>
           <td>${esc(c.title || "—")}</td><td class="en">${money(p.amount)}</td><td>${esc(p.method || "")}</td>
           <td><div style="display:flex;gap:6px"><button class="btn btn-lime btn-sm" data-act="approve" data-id="${p.id}">موافقة</button><button class="btn btn-soft btn-sm" data-act="reject" data-id="${p.id}">رفض</button></div></td></tr>`; }).join("")}
         </tbody></table>` : `<div class="empty-sm">مفيش طلبات منتظرة 👌</div>`}
@@ -1471,7 +1482,7 @@ function adminDash() {
     <div class="card">
       <div class="card-h"><h2>آخر الطلاب</h2><a class="link-arrow" href="#/admin/users" style="font-size:12.5px">الحسابات ${ic("arrow")}</a></div>
       ${students.length ? `<table class="tbl"><tbody>${students.slice(-5).reverse().map(u => `<tr>
-        <td><div class="u"><img src="${esc(u.photo || "images/avatar.jpg")}"><div><b>${esc(u.name || "")}</b><small>${esc(u.email || "")}</small></div></div></td>
+        <td><div class="u">${avatarHTML(u)}<div><b>${esc(u.name || "")}</b><small>${esc(u.email || "")}</small></div></div></td>
         <td class="en" style="color:var(--muted);font-size:12px">${dt(u.createdAt)}</td>
         <td><span class="badge ${u.blocked ? "bad" : "stu"}">${u.blocked ? "محظور" : "طالب"}</span></td></tr>`).join("")}</tbody></table>` : `<div class="empty-sm">لسه مفيش طلاب مسجلين</div>`}
     </div>`;
@@ -1549,7 +1560,7 @@ function adminCourse(cid) {
     </div>
 
     <div class="card"><div class="card-h"><h2>الطلاب المشتركين</h2><span class="sub">${stu.length}</span></div>
-      ${stu.length ? `<table class="tbl"><tbody>${stu.map(u => `<tr><td><div class="u"><img src="${esc(u.photo || "images/avatar.jpg")}"><div><b>${esc(u.name)}</b><small>${esc(u.email || "")}</small></div></div></td>
+      ${stu.length ? `<table class="tbl"><tbody>${stu.map(u => `<tr><td><div class="u">${avatarHTML(u)}<div><b>${esc(u.name)}</b><small>${esc(u.email || "")}</small></div></div></td>
         <td class="en" style="font-size:12px;color:var(--muted)">${courseProgressFor(u.id, c.id)}%</td></tr>`).join("")}</tbody></table>` : `<div class="empty-sm">لسه محدش اشترك</div>`}
     </div>`;
 }
@@ -1567,7 +1578,7 @@ function adminPayments() {
     <div class="card">
       ${rows.length ? `<table class="tbl"><thead><tr><th>الطالب</th><th>الكورس</th><th>المبلغ</th><th>الطريقة</th><th>الرقم</th><th>التاريخ</th><th>الحالة</th><th></th></tr></thead><tbody>
       ${rows.map(p => { const u = byId(S.users, p.uid) || {}; const c = byId(S.courses, p.courseId) || {}; return `<tr>
-        <td><div class="u"><img src="${esc(u.photo || "images/avatar.jpg")}"><div><b>${esc(u.name || "—")}</b><small>${esc(u.email || "")}</small></div></div></td>
+        <td><div class="u">${avatarHTML(u)}<div><b>${esc(u.name || "—")}</b><small>${esc(u.email || "")}</small></div></div></td>
         <td>${esc(c.title || "—")}</td><td class="en">${money(p.amount)}</td><td>${esc(p.method || "")}</td>
         <td class="en" dir="ltr" style="font-size:12px">${esc(p.sender || "")}</td><td class="en" style="font-size:12px;color:var(--muted)">${dt(p.at)}</td>
         <td>${st(p.status)}</td>
@@ -1585,7 +1596,7 @@ function adminUsers() {
     <div class="card">
       <table class="tbl"><thead><tr><th>الحساب</th><th>الموبايل</th><th>النوع</th><th>الانضمام</th><th></th></tr></thead><tbody>
       ${list.map(u => `<tr>
-        <td><div class="u"><img src="${esc(u.photo || "images/avatar.jpg")}"><div><b>${esc(u.name || "")}</b><small>${esc(u.email || "")}</small></div></div></td>
+        <td><div class="u">${avatarHTML(u)}<div><b>${esc(u.name || "")}</b><small>${esc(u.email || "")}</small></div></div></td>
         <td class="en" dir="ltr" style="font-size:12px">${esc(u.phone || "—")}</td>
         <td>${u.role === "admin" ? `<span class="badge admin">أدمن</span>` : `<span class="badge stu">طالب</span>`} ${u.blocked ? `<span class="badge bad">محظور</span>` : ""}</td>
         <td class="en" style="font-size:12px;color:var(--muted)">${dt(u.createdAt)}</td>
@@ -1605,7 +1616,7 @@ function adminSubs() {
   return `<div class="adm-top"><div><h1>التسليمات</h1><p>${rows.length} تسليم — الواجبات والامتحانات.</p></div></div>
     <div class="card">${rows.length ? `<table class="tbl"><thead><tr><th>الطالب</th><th>المهمة</th><th>الكورس</th><th>النتيجة</th><th>التاريخ</th></tr></thead><tbody>
       ${rows.map(s => { const u = byId(S.users, s.uid) || {}; const t = byId(S.tasks, s.taskId) || {}; const c = byId(S.courses, s.courseId) || {}; return `<tr>
-        <td><div class="u"><img src="${esc(u.photo || "images/avatar.jpg")}"><div><b>${esc(u.name || "—")}</b><small>${esc(u.email || "")}</small></div></div></td>
+        <td><div class="u">${avatarHTML(u)}<div><b>${esc(u.name || "—")}</b><small>${esc(u.email || "")}</small></div></div></td>
         <td>${esc(t.title || "—")}</td><td style="font-size:12px;color:var(--muted)">${esc(c.title || "")}</td>
         <td>${s.total ? `<b class="en">${s.score}/${s.total}</b>` : `<span class="badge ok">تم</span>`}</td>
         <td class="en" style="font-size:12px;color:var(--muted)">${dt(s.at)}</td></tr>`; }).join("")}
@@ -1765,7 +1776,7 @@ document.addEventListener("click", async e => {
         { id: "demo_c1", title: "تالتة ثانوي — المنهج كامل", caption: "شرح كامل لمنهج تالتة ثانوي، درس درس، مع واجب وامتحان بعد كل وحدة.", level: "ثانوي", price: 450, order: 1, image: "images/board.jpg", published: true, demo: true },
         { id: "demo_c2", title: "جرامر من الصفر", caption: "القواعد الأساسية بالعربي والإنجليزي، من أول الأزمنة لحد الجمل الشرطية.", level: "مبتدئ", price: 0, order: 2, image: "images/board-photo.jpg", published: true, demo: true },
         { id: "demo_c3", title: "محادثة يومية — Speaking", caption: "اتكلم من أول يوم: مواقف الحياة اليومية، نطق، وجمل جاهزة تستخدمها فورًا.", level: "متوسط", price: 300, order: 3, image: "images/portrait.jpg", published: true, demo: true },
-        { id: "demo_c4", title: "كلمات وتعبيرات — Vocabulary", caption: "أهم ٥٠٠ كلمة وتعبير في الإنجليزي، مقسمة على موضوعات سهلة الحفظ.", level: "كل المستويات", price: 0, order: 4, image: "images/avatar.jpg", published: true, demo: true },
+        { id: "demo_c4", title: "كلمات وتعبيرات — Vocabulary", caption: "أهم ٥٠٠ كلمة وتعبير في الإنجليزي، مقسمة على موضوعات سهلة الحفظ.", level: "كل المستويات", price: 0, order: 4, image: "images/board-photo.jpg", published: true, demo: true },
       ];
       for (const c of D) await DB.put("courses", { ...c, createdAt: Date.now() });
       await DB.put("lessons", { id: "demo_l1", courseId: "demo_c1", title: "الوحدة الأولى: الأزمنة", video: "https://www.youtube.com/watch?v=Qb5P2x5g0bY", note: "شوف الفيديو للآخر وبعدها حل الواجب عشان الدرس اللي بعده يفتح.", order: 1, demo: true });
