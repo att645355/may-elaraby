@@ -217,11 +217,12 @@ img{max-width:100%;display:block}
 
 /* ============ auth ============ */
 .auth-wrap{min-height:100dvh;display:grid;grid-template-columns:1fr 1fr;background:var(--paper)}
-.auth-side{background:var(--ink);color:#fff;position:relative;overflow:hidden;padding:56px;display:flex;flex-direction:column;justify-content:space-between}
+.auth-side{background:var(--ink);color:#fff;position:relative;overflow:hidden;padding:52px;display:flex;flex-direction:column;justify-content:space-between;min-height:100dvh}
 .auth-side::before{content:"";position:absolute;inset:0;background:radial-gradient(600px 500px at 70% 10%,rgba(199,228,44,.22),transparent 60%)}
-.auth-side .cutout2{position:absolute;bottom:0;inset-inline-start:50%;translate:-50% 0;height:78%;object-fit:contain;object-position:bottom;z-index:1}
-.auth-side .q{position:relative;z-index:2;font-size:26px;font-weight:900;line-height:1.4;max-width:20ch;margin-top:auto}
-.auth-side .q span{color:var(--lime)}
+.auth-side::after{content:"";position:absolute;inset:auto 0 0 0;height:46%;z-index:1;background:linear-gradient(0deg,#0B0C0E 28%,rgba(11,12,14,.82) 55%,transparent)}
+.auth-side .cutout2{position:absolute;bottom:0;left:50%;translate:-50% 0;height:82%;object-fit:contain;object-position:bottom;z-index:1;filter:drop-shadow(0 20px 40px rgba(0,0,0,.5))}
+.auth-quote{position:relative;z-index:2;font-size:clamp(22px,2.2vw,30px);font-weight:900;line-height:1.45;max-width:20ch;margin-top:auto;padding-bottom:10px}
+.auth-quote span{color:var(--lime)}
 .auth-form{display:flex;flex-direction:column;justify-content:center;padding:56px 8vw}
 .auth-card{width:min(420px,100%);margin:0 auto}
 .auth-card h1{font-size:30px;font-weight:900;letter-spacing:-.02em}
@@ -465,6 +466,16 @@ img{max-width:100%;display:block}
   letter-spacing:-.03em;color:transparent;-webkit-text-stroke:1px rgba(255,255,255,.10);line-height:.8;pointer-events:none;user-select:none;z-index:0}
 .hero-grain{position:absolute;inset:0;z-index:1;pointer-events:none;opacity:.5;mix-blend-mode:overlay;
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='.35'/%3E%3C/svg%3E")}
+
+/* file picker */
+input[type=file]{display:none}
+.filebtn{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 15px;border-radius:12px;background:var(--paper);
+  font-size:12.5px;font-weight:800;cursor:pointer;color:var(--ink);transition:.18s}
+.filebtn:hover{background:#E9EBDF}
+.filebtn svg{width:15px;height:15px}
+/* player placeholder */
+.player .ph{background:radial-gradient(600px 300px at 50% 0%,#1B2026,#0B0C0E)!important;color:#fff}
+.player .ph b{font-size:14px;color:rgba(255,255,255,.75)}
 </style>
 </head>
 <body>
@@ -478,12 +489,12 @@ img{max-width:100%;display:block}
    ========================================================================== */
 
 const FIREBASE_CONFIG = {
-  apiKey: "",
-  authDomain: "",
-  projectId: "",
-  storageBucket: "",
-  messagingSenderId: "",
-  appId: ""
+  apiKey: "AIzaSyAzGIJ8TSiZmBr3_NoAf8nuBt4-SJZrRNY",
+  authDomain: "may-elaraby.firebaseapp.com",
+  projectId: "may-elaraby",
+  storageBucket: "may-elaraby.firebasestorage.app",
+  messagingSenderId: "643452156674",
+  appId: "1:643452156674:web:1297f710a77bedb1c1601b"
 };
 const DEMO = !FIREBASE_CONFIG.apiKey;
 
@@ -595,33 +606,83 @@ async function boot() {
   fb.db = firebase.firestore();
   fb.auth = firebase.auth();
   fb.auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(() => { });
-  COLLECTIONS.forEach(c => {
-    fb.db.collection("may_" + c).onSnapshot(snap => {
-      S[c] = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-      if (c === "users" && S.me) { const fresh = byId(S.users, S.me.id); if (fresh) S.me = fresh; }
-      render();
-    }, err => console.warn("snapshot", c, err));
-  });
   fb.db.collection("may_meta").doc("main").onSnapshot(d => {
     S.settings = d.exists ? { id: "main", ...d.data() } : { id: "main" };
     render();
   }, () => { });
   fb.auth.onAuthStateChanged(async fu => {
-    if (!fu) { S.me = null; render(); return; }
+    if (!fu) { S.me = null; subscribeAll(); render(); return; }
     const ref = fb.db.collection("may_users").doc(fu.uid);
-    const snap = await ref.get();
-    const admins = (S.settings.adminEmails || []).map(e => String(e).toLowerCase());
+    let snap = await ref.get();
     if (!snap.exists) {
+      const admins = (S.settings.adminEmails || []).map(e => String(e).toLowerCase());
       const doc = {
         id: fu.uid, name: fu.displayName || (fu.email || "").split("@")[0], email: fu.email || "",
-        phone: fu.phoneNumber || "", photo: fu.photoURL || "", role: admins.includes((fu.email || "").toLowerCase()) ? "admin" : "student",
+        phone: fu.phoneNumber || "", photo: fu.photoURL || "",
+        role: admins.includes((fu.email || "").toLowerCase()) ? "admin" : "student",
         createdAt: Date.now()
       };
-      await ref.set(doc); S.me = doc;
+      await ref.set(doc).catch(e => console.warn("create user", e.code));
+      S.me = doc;
     } else { S.me = { id: fu.uid, ...snap.data() }; }
-    render();
+    subscribeAll(); render();
   });
 }
+
+
+/* --- realtime subscriptions (scoped to the signed-in user) --- */
+let subs = [];
+function clearSubs() { subs.forEach(u => { try { u(); } catch (e) { } }); subs = []; }
+function listenCol(name, ref) {
+  subs.push(ref.onSnapshot(snap => {
+    S[name] = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    if (name === "users" && S.me) { const fresh = byId(S.users, S.me.id); if (fresh && fresh.role !== S.me.role) { S.me = fresh; subscribeAll(); return; } if (fresh) S.me = fresh; }
+    render();
+  }, err => console.warn("listen " + name, err.code || err)));
+}
+function listenDoc(name, ref) {
+  subs.push(ref.onSnapshot(d => {
+    S[name] = d.exists ? [{ id: d.id, ...d.data() }] : [];
+    if (name === "users") { const fresh = S[name][0]; if (fresh) S.me = fresh; }
+    render();
+  }, err => console.warn("listen " + name, err.code || err)));
+}
+function subscribeAll() {
+  if (DEMO || !fb.db) return;
+  clearSubs();
+  const db = fb.db;
+  listenCol("courses", db.collection("may_courses"));
+  if (!S.me) { S.users = []; S.lessons = []; S.tasks = []; S.subs = []; S.enroll = []; S.pays = []; return; }
+  listenCol("lessons", db.collection("may_lessons"));
+  listenCol("tasks", db.collection("may_tasks"));
+  if (isAdmin()) {
+    listenCol("users", db.collection("may_users"));
+    listenCol("enroll", db.collection("may_enroll"));
+    listenCol("subs", db.collection("may_subs"));
+    listenCol("pays", db.collection("may_pays"));
+  } else {
+    const u = S.me.id;
+    listenDoc("users", db.collection("may_users").doc(u));
+    listenCol("enroll", db.collection("may_enroll").where("uid", "==", u));
+    listenCol("subs", db.collection("may_subs").where("uid", "==", u));
+    listenCol("pays", db.collection("may_pays").where("uid", "==", u));
+  }
+}
+async function syncCourseCounts(cid) {
+  const c = byId(S.courses, cid); if (!c) return;
+  let lc, tc;
+  if (DEMO) { lc = S.lessons.filter(x => x.courseId === cid).length; tc = S.tasks.filter(x => x.courseId === cid).length; }
+  else {
+    const [a, b] = await Promise.all([
+      fb.db.collection("may_lessons").where("courseId", "==", cid).get(),
+      fb.db.collection("may_tasks").where("courseId", "==", cid).get()
+    ]);
+    lc = a.size; tc = b.size;
+  }
+  await DB.put("courses", { ...c, lessonsCount: lc, tasksCount: tc });
+}
+const countLessons = c => (c.lessonsCount != null ? c.lessonsCount : S.lessons.filter(l => l.courseId === c.id).length);
+const countTasks = c => (c.tasksCount != null ? c.tasksCount : S.tasks.filter(t => t.courseId === c.id).length);
 
 function loadScript(src) {
   return new Promise((res, rej) => {
@@ -748,6 +809,7 @@ function seedDemo() {
       questions: [{ q: "معنى كلمة quiet:", options: ["ودود", "هادي/قليل الكلام", "واثق", "صبور"], a: 1 }]
     }
   ];
+  S.courses.forEach(c => { c.lessonsCount = S.lessons.filter(l => l.courseId === c.id).length; c.tasksCount = S.tasks.filter(t => t.courseId === c.id).length; });
   S.enroll = [{ id: "e1", uid: "u_demo", courseId: "c3", status: "active", createdAt: now }];
   S.subs = [];
   S.pays = [];
@@ -762,7 +824,7 @@ function render() {
   const r = parse(); S.route = r;
   const prev = render._last; render._last = location.hash;
   if (r.base === "admin") app.innerHTML = isAdmin() ? viewAdmin(r) : viewLogin("admin");
-  else if (PUBLIC.includes(r.base)) app.innerHTML = r.base === "home" ? viewHome() : r.base === "courses" ? publicShell(viewCourses()) : viewLogin();
+  else if (PUBLIC.includes(r.base)) app.innerHTML = r.base === "home" ? viewHome() : r.base === "courses" ? publicShell(viewCourses()) : viewLogin(r.id);
   else if (r.base === "c") app.innerHTML = viewCourse(r.id);
   else if (r.base === "l") app.innerHTML = viewLesson(r.id);
   else if (r.base === "t") app.innerHTML = viewTask(r.id);
@@ -828,7 +890,7 @@ function viewHome() {
   const pub = S.courses.filter(c => c.published !== false).sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
   const s = S.settings;
   const card = c => {
-    const ls = S.lessons.filter(l => l.courseId === c.id).length;
+    const ls = countLessons(c);
     return `<article class="course-card" data-rv data-act="go" data-href="#/c/${c.id}">
       <div class="thumb"><img src="${esc(c.image || "images/board.jpg")}" alt="${esc(c.title)}">
         <span class="tag ${c.price > 0 ? "paid" : ""}">${c.price > 0 ? "مدفوع" : "مجاني"}</span></div>
@@ -901,8 +963,8 @@ function viewHome() {
       <p>مش محتاج تحفظ. محتاج تفهم القاعدة، وتشوفها في جملة، وتستخدمها بنفسك. عشان كده كل درس فيه فيديو، وكل درس وراه واجب أو امتحان قصير.</p>
       <div class="about-stats">
         <div><b class="en">${num(pub.length)}</b><span>كورسات</span></div>
-        <div><b class="en">${num(S.lessons.length)}</b><span>درس فيديو</span></div>
-        <div><b class="en">${num(S.tasks.length)}</b><span>واجب وامتحان</span></div>
+        <div><b class="en">${num(pub.reduce((a, c) => a + countLessons(c), 0))}</b><span>درس فيديو</span></div>
+        <div><b class="en">${num(pub.reduce((a, c) => a + countTasks(c), 0))}</b><span>واجب وامتحان</span></div>
       </div>
     </div>
   </div></section>
@@ -945,7 +1007,7 @@ function viewCourses() {
       <div class="thumb"><img src="${esc(c.image || "images/board.jpg")}" alt=""><span class="tag ${c.price > 0 ? "paid" : ""}">${c.price > 0 ? "مدفوع" : "مجاني"}</span></div>
       <div class="body"><h3>${esc(c.title)}</h3><p>${esc(c.caption || "")}</p>
         <div class="foot"><span class="price">${c.price > 0 ? num(c.price) + "<small>جنيه</small>" : "مجاني"}</span>
-        <span class="meta">${ic("video")} ${S.lessons.filter(l => l.courseId === c.id).length} فيديو</span></div></div></article>`).join("") || `<div class="empty" style="grid-column:1/-1"><div class="ic">${ic("book")}</div><b>مفيش كورسات متاحة دلوقتي</b></div>`}</div>
+        <span class="meta">${ic("video")} ${countLessons(c)} فيديو</span></div></div></article>`).join("") || `<div class="empty" style="grid-column:1/-1"><div class="ic">${ic("book")}</div><b>مفيش كورسات متاحة دلوقتي</b></div>`}</div>
   </div></div>`;
 }
 
@@ -956,7 +1018,7 @@ function viewLogin(mode) {
     <aside class="auth-side">
       <div style="position:relative;z-index:2">${brand()}</div>
       <img class="cutout2" src="images/teacher.png" alt="">
-      <div class="q">الإنجليزي مش مادة تحفظها.<br><span>ده لسان بتتكلم بيه.</span></div>
+      <div class="auth-quote">الإنجليزي مش مادة تحفظها.<br><span>ده لسان بتتكلم بيه.</span></div>
     </aside>
     <main class="auth-form"><div class="auth-card">
       ${mode === "admin" ? `<span class="eyebrow" style="color:var(--muted)">لوحة التحكم</span>` : ""}
@@ -1124,7 +1186,7 @@ function viewCourse(cid) {
       <div class="row">
         <span class="chip lime">${paid ? money(c.price) : "مجاني"}</span>
         <span class="chip">${ic("video")} ${ls.length} فيديو</span>
-        <span class="chip">${ic("file")} ${courseTasks(c.id).length} مهمة</span>
+        <span class="chip">${ic("file")} ${countTasks(c)} مهمة</span>
         ${enrolled ? `<span class="chip">${prog}% خلصت</span>` : ""}
       </div>
       <div class="row" style="margin-top:22px">${cta}</div>
@@ -1134,7 +1196,8 @@ function viewCourse(cid) {
   <div class="page"><div class="wrap">
     ${enrolled ? `<div class="prog" style="margin-bottom:18px;background:#E7E9DE"><span style="width:${prog}%"></span></div>` : ""}
     <div class="page-h"><h1 style="font-size:20px">محتوى الكورس</h1>${!enrolled && paid ? `<span style="color:var(--muted);font-size:12.5px;font-weight:700">الفيديوهات بتفتح بعد الدفع</span>` : ""}</div>
-    ${rows || `<div class="empty"><div class="ic">${ic("video")}</div><b>الكورس فاضي دلوقتي</b><p>المدرسة لسه بترفع الفيديوهات.</p></div>`}
+    ${!S.me && countLessons(c) ? `<div class="empty"><div class="ic">${ic("lock")}</div><b>${countLessons(c)} فيديو + ${countTasks(c)} مهمة</b><p>ادخل بحسابك عشان تشوف قائمة الدروس وتفتح الكورس.</p><a class="btn btn-dark btn-sm" href="#/login" style="margin-top:16px">تسجيل الدخول</a></div>`
+      : rows || `<div class="empty"><div class="ic">${ic("video")}</div><b>الكورس فاضي دلوقتي</b><p>المدرسة لسه بترفع الفيديوهات.</p></div>`}
   </div></div>`;
 
   if (S.me) return appShell(body);
@@ -1164,10 +1227,11 @@ function viewLesson(lid) {
     ? `<iframe src="https://www.youtube.com/embed/${yt}" allow="accelerometer;autoplay;clipboard-write;encrypted-media;picture-in-picture" allowfullscreen></iframe>`
     : /\.(mp4|webm|m4v)(\?|$)/i.test(l.video || "")
       ? `<video src="${esc(l.video)}" controls playsinline poster="${esc(c.image || "")}"></video>`
-      : `<div class="ph" style="background:linear-gradient(180deg,rgba(11,12,14,.2),rgba(11,12,14,.75)),url('${esc(c.image || "images/board.jpg")}') center/cover">
-          <div style="display:grid;place-items:center;gap:12px;text-align:center">
-            <div style="width:64px;height:64px;border-radius:50%;background:rgba(255,255,255,.14);display:grid;place-items:center">${ic("play")}</div>
-            <b style="font-size:14px">فيديو الدرس هيتضاف من لوحة الأدمن</b></div></div>`;
+      : `<div class="ph">
+          <div style="display:grid;place-items:center;gap:14px;text-align:center">
+            <div style="width:66px;height:66px;border-radius:50%;background:rgba(199,228,44,.16);color:#C7E42C;display:grid;place-items:center;box-shadow:inset 0 0 0 1px rgba(199,228,44,.35)">${ic("play")}</div>
+            <b>الفيديو هيتضاف من لوحة الأدمن</b>
+            <span style="font-size:11.5px;color:rgba(255,255,255,.4);font-family:var(--en);letter-spacing:.16em">COMING SOON</span></div></div>`;
   const next = ls[idx + 1];
   return appShell(`
     <a class="link-arrow" href="#/c/${c.id}" style="margin-bottom:18px;display:inline-flex">${ic("arrow")} ${esc(c.title)}</a>
@@ -1238,7 +1302,7 @@ function openPay(cid) {
       <div class="fld"><label>الرقم اللي حوّلت منه</label><input name="sender" inputmode="tel" required placeholder="01xxxxxxxxx" dir="ltr">
         <div class="hint">حوّل على ${esc(s.payNumber || "01010336250")} (${esc(s.payName || "مي العربي")})</div></div>
       <div class="fld"><label>صورة التحويل (اختياري)</label>
-        <input type="file" accept="image/*" data-act="pick" data-target="shotData">
+        <label class="filebtn">${ic("file")} ارفع صورة التحويل<input type="file" accept="image/*" data-target="shotData"></label>
         <input type="hidden" name="shot" id="shotData">
         <div id="shotPrev" style="margin-top:10px"></div></div>
       <button class="btn btn-lime btn-block">ابعت الطلب</button>
@@ -1352,7 +1416,7 @@ function adminCourse(cid) {
         <div class="fld"><label>صورة الكورس</label>
           <div style="display:flex;gap:12px;align-items:center">
             <img id="cimgPrev" src="${esc(c.image || "images/board.jpg")}" style="width:92px;height:70px;border-radius:12px;object-fit:cover">
-            <input type="file" accept="image/*" data-act="pick" data-target="cimgData" style="font-size:12px">
+            <label class="filebtn">${ic("edit")} تغيير الصورة<input type="file" accept="image/*" data-target="cimgData"></label>
             <input type="hidden" name="image" id="cimgData">
           </div></div>
         <button class="btn btn-dark">حفظ</button>
@@ -1473,7 +1537,7 @@ function openCourseModal(id) {
       <div class="fld"><label>صورة الكورس</label>
         <div style="display:flex;gap:12px;align-items:center">
           <img id="cimgPrev" src="${esc(c?.image || "images/board.jpg")}" style="width:80px;height:60px;border-radius:10px;object-fit:cover">
-          <input type="file" accept="image/*" data-act="pick" data-target="cimgData" style="font-size:12px">
+          <label class="filebtn">${ic("edit")} اختيار صورة<input type="file" accept="image/*" data-target="cimgData"></label>
           <input type="hidden" name="image" id="cimgData">
         </div></div>
       <div class="fld"><label>ظاهر للطلاب</label><select name="published"><option value="1">ظاهر</option><option value="0" ${c && c.published === false ? "selected" : ""}>مخفي</option></select></div>
@@ -1571,10 +1635,10 @@ document.addEventListener("click", async e => {
     togglepub: async () => { const c = byId(S.courses, id); await DB.put("courses", { ...c, published: c.published === false }); render(); },
     newlesson: () => openLessonModal(null, cid),
     editlesson: () => { const l = byId(S.lessons, id); openLessonModal(id, l.courseId); },
-    dellesson: async () => { if (!confirm("حذف الفيديو؟")) return; await DB.del("lessons", id); toast("اتحذف"); render(); },
+    dellesson: async () => { if (!confirm("حذف الفيديو؟")) return; const l = byId(S.lessons, id); await DB.del("lessons", id); if (l) await syncCourseCounts(l.courseId); toast("اتحذف"); render(); },
     newtask: () => openTaskModal(null, cid),
     edittask: () => { const t = byId(S.tasks, id); openTaskModal(id, t.courseId); },
-    deltask: async () => { if (!confirm("حذف المهمة؟")) return; await DB.del("tasks", id); toast("اتحذف"); render(); },
+    deltask: async () => { if (!confirm("حذف المهمة؟")) return; const t = byId(S.tasks, id); await DB.del("tasks", id); if (t) await syncCourseCounts(t.courseId); toast("اتحذف"); render(); },
     addq: () => { const box = $("#qrows"); if (box) box.insertAdjacentHTML("beforeend", qRow({ _k: Math.random().toString(36).slice(2, 6) })); },
     delq: () => { const row = el.closest(".qrow"); if (row) row.remove(); },
     approve: async () => {
@@ -1668,7 +1732,7 @@ document.addEventListener("submit", async e => {
       id: id || uid(), courseId: f.dataset.course, title: fd.get("title"), video: fd.get("video"),
       note: fd.get("note"), order: Number(fd.get("order") || 1)
     };
-    await DB.put("lessons", data); closeModal(); toast("اتحفظ"); return render();
+    await DB.put("lessons", data); await syncCourseCounts(f.dataset.course); closeModal(); toast("اتحفظ"); return render();
   }
   if (kind === "taskedit") {
     const questions = [...f.querySelectorAll(".qrow")].map(row => {
@@ -1682,7 +1746,7 @@ document.addEventListener("submit", async e => {
       order: Number((id ? (byId(S.tasks, id) || {}).order : S.tasks.filter(t => t.courseId === f.dataset.course).length + 1)),
       createdAt: Date.now()
     };
-    await DB.put("tasks", data); closeModal(); toast("اتحفظ"); return render();
+    await DB.put("tasks", data); await syncCourseCounts(f.dataset.course); closeModal(); toast("اتحفظ"); return render();
   }
   if (kind === "user") {
     const data = { id: id || uid(), name: fd.get("name"), email: fd.get("email"), phone: fd.get("phone"), role: fd.get("role"), createdAt: id ? (byId(S.users, id) || {}).createdAt : Date.now() };
