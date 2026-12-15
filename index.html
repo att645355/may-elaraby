@@ -1115,8 +1115,6 @@ function viewLogin(mode) {
       ${DEMO ? `<div class="demo-note">وضع معاينة: البيانات محفوظة على الجهاز. ادخل بأي إيميل، و<b>admin@may.app</b> يفتح لوحة الأدمن.</div>` : ""}
       <div id="authErr"></div>
       <button class="g-btn" data-act="google">${ic("google")} الدخول بجوجل</button>
-      <button class="g-btn g-alt" data-act="email-link">${ic("mail")} الدخول بلينك على الإيميل</button>
-      <p class="auth-note">لو جوجل مش راضي يفتح معاك، اكتب إيميلك تحت واضغط الزرار التاني — هيوصلك لينك تدخل بيه على طول من غير باسورد.</p>
       <div class="or">أو</div>
       <form data-form="auth" data-mode="${signup ? "signup" : "signin"}">
         ${signup ? `<div class="fld"><label>الاسم</label><input name="name" required placeholder="اسمك"></div>
