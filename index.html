@@ -501,6 +501,13 @@ input[type=file]{display:none}
 @media (max-width:720px){
       .foot-bot{justify-content:center;text-align:center}
 }
+
+#authErr{display:none;background:#FFF1F0;color:#B3261E;font-size:13px;font-weight:700;line-height:1.6;padding:11px 14px;border-radius:12px;margin-bottom:14px}
+#authErr.on{display:block}
+.auth-back{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;font-weight:800;color:var(--muted);margin-bottom:18px}
+.auth-back svg{width:15px;height:15px;rotate:180deg}
+.auth-back:hover{color:var(--ink)}
+.g-btn:disabled{opacity:.6}
 </style>
 </head>
 <body>
@@ -635,6 +642,8 @@ async function boot() {
   fb.auth = firebase.auth();
   fb.auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(() => { });
   S.loaded = true; render();
+  fb.auth.getRedirectResult().then(r => { if (r && r.user) { toast("أهلًا " + (r.user.displayName || r.user.email || "")); } })
+    .catch(e => { showAuthErr(authErr(e)); });
   fb.db.collection("may_meta").doc("main").onSnapshot(d => {
     S.settings = d.exists ? { id: "main", ...d.data() } : { id: "main" };
     render();
@@ -727,16 +736,25 @@ const Auth = {
     if (DEMO) { openLoginDemo("google"); return; }
     const p = new firebase.auth.GoogleAuthProvider();
     p.setCustomParameters({ prompt: "select_account" });
-    const redirect = async () => { try { await fb.auth.signInWithRedirect(p); } catch (e2) { toast(authErr(e2)); } };
+    const small = (window.matchMedia && window.matchMedia("(max-width: 820px)").matches) ||
+      /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+    const redirect = async () => {
+      setAuthBusy(true);
+      try { await fb.auth.signInWithRedirect(p); }
+      catch (e2) { setAuthBusy(false); showAuthErr(authErr(e2)); }
+    };
+    if (small) return redirect();
+    setAuthBusy(true);
     try {
       await Promise.race([
         fb.auth.signInWithPopup(p),
-        new Promise((_, rej) => setTimeout(() => rej({ code: "popup-timeout" }), 7000)),
+        new Promise((_, rej) => setTimeout(() => rej({ code: "popup-timeout" }), 6000)),
       ]);
+      setAuthBusy(false);
     } catch (e) {
       const c = (e && e.code) || "";
-      if (c === "popup-timeout" || /popup-blocked|popup-closed-by-user|operation-not-supported|cancelled-popup-request|web-storage-unsupported/.test(c)) { redirect(); return; }
-      toast(authErr(e));
+      if (c === "popup-timeout" || /popup-blocked|popup-closed-by-user|operation-not-supported|cancelled-popup-request|web-storage-unsupported/.test(c)) { return redirect(); }
+      setAuthBusy(false); showAuthErr(authErr(e));
     }
   },
   async email(email, pass, mode, extra = {}) {
@@ -748,6 +766,7 @@ const Auth = {
       }
       S.me = u; localStorage.setItem("may_me", u.id); go("/me"); toast("أهلًا " + u.name); return;
     }
+    setAuthBusy(true); showAuthErr("");
     try {
       if (mode === "signup") {
         const cred = await fb.auth.createUserWithEmailAndPassword(email, pass);
@@ -760,7 +779,8 @@ const Auth = {
         await fb.auth.signInWithEmailAndPassword(email, pass);
       }
       go("/me");
-    } catch (e) { toast(authErr(e)); }
+      setAuthBusy(false);
+    } catch (e) { setAuthBusy(false); showAuthErr(authErr(e)); }
   },
   async out() {
     if (DEMO) { S.me = null; localStorage.removeItem("may_me"); go("/"); return; }
@@ -781,6 +801,19 @@ function authErr(e) {
   if (m.includes("popup-closed")) return "اتقفلت نافذة جوجل";
   if (m.includes("unauthorized-domain")) return "الدومين ده مش مضاف في Firebase";
   return "حصلت مشكلة، جرب تاني";
+}
+
+function showAuthErr(msg) {
+  const box = document.querySelector("#authErr");
+  if (box) { box.textContent = msg || ""; box.classList.toggle("on", !!msg); }
+  if (msg) toast(msg);
+}
+function setAuthBusy(on) {
+  const f = document.querySelector('form[data-form="auth"]');
+  const b = f && f.querySelector("button");
+  const g = document.querySelector(".g-btn");
+  if (b) { b.disabled = on; b.textContent = on ? "لحظة…" : (f.dataset.mode === "signup" ? "إنشاء الحساب" : "دخول"); }
+  if (g) g.disabled = on;
 }
 
 /* ------------------------------ routing ------------------------------ */
@@ -946,8 +979,8 @@ function viewHome() {
         <h1><span class="ln"><span>إنجليزي</span></span><span class="ln"><span>بتتكلمه</span></span><span class="ln"><span><span class="hl">بثقة</span></span></span></h1>
         <p class="lede">كورسات إنجليزي بالفيديو، واجبات وامتحانات بتتصحح لوحدها، ومتابعة من المدرسة. من موبايلك وفي أي وقت.</p>
         <div class="hero-cta">
-          <a class="btn btn-lime" href="${S.me ? "#/me" : "#/login"}">${S.me ? "كمّل من حيث ما وقفت" : "ابدأ دلوقتي"} ${ic("arrow")}</a>
-          <a class="btn btn-ghost" href="#courses">شوف الكورسات</a>
+          <a class="btn btn-lime" href="${S.me ? "#/me" : "#courses"}" ${S.me ? "" : 'data-act="scroll" data-target="courses"'}>${S.me ? "كمّل من حيث ما وقفت" : "ابدأ دلوقتي"} ${ic("arrow")}</a>
+          <a class="btn btn-ghost" href="#courses" data-act="scroll" data-target="courses">شوف الكورسات</a>
         </div>
         <div class="hero-meta">
           <div><b class="en">${num(pub.length)}</b><span>كورس متاح</span></div><i></i>
@@ -1020,6 +1053,7 @@ function viewLogin(mode) {
       <div class="auth-quote">الإنجليزي مش مادة تحفظها.<br><span>ده لسان بتتكلم بيه.</span></div>
     </aside>
     <main class="auth-form"><div class="auth-card">
+      <a class="auth-back" href="#/">${ic("arrow")} الرئيسية</a>
       ${mode === "admin" ? `<span class="eyebrow" style="color:var(--muted)">لوحة التحكم</span>` : ""}
       <h1>${signup ? "اعمل حساب جديد" : "تسجيل الدخول"}</h1>
       <p class="sub">${signup ? "دقيقتين وتكون جوه أول كورس." : "ادخل بحسابك وكمّل كورساتك."}</p>
@@ -1617,6 +1651,11 @@ document.addEventListener("click", async e => {
   const act = el.dataset.act, id = el.dataset.id, cid = el.dataset.course;
   const A = {
     go: () => { if (el.dataset.href) go(el.dataset.href.replace(/^#/, "")); },
+    scroll: () => {
+      const t = document.getElementById(el.dataset.target);
+      if (t) { t.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
+      go("/"); setTimeout(() => { const s = document.getElementById(el.dataset.target); if (s) s.scrollIntoView({ behavior: "smooth", block: "start" }); }, 220);
+    },
     close: () => closeModal(),
     copy: async () => { try { await navigator.clipboard.writeText(el.dataset.text); toast("اتنسخ"); } catch { toast(el.dataset.text); } },
     google: () => Auth.google(),
