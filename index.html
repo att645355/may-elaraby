@@ -508,6 +508,10 @@ input[type=file]{display:none}
 .auth-back svg{width:15px;height:15px;rotate:180deg}
 .auth-back:hover{color:var(--ink)}
 .g-btn:disabled{opacity:.6}
+
+.exam-timer{position:sticky;top:14px;z-index:40;display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--ink);color:#fff;border-radius:16px;padding:12px 18px;margin-bottom:18px}
+.exam-timer span{font-size:12.5px;font-weight:800;color:rgba(255,255,255,.6)}
+.exam-timer b{font-size:22px;font-weight:700;color:var(--lime);letter-spacing:.02em}
 </style>
 </head>
 <body>
@@ -907,7 +911,31 @@ function render() {
   afterRender(prev !== render._last);
 }
 
+function startExamTimer() {
+  const box = document.getElementById("examTimer");
+  if (!box) return;
+  if (window._examT) { clearInterval(window._examT); window._examT = null; }
+  const end = Date.now() + Number(box.dataset.mins) * 60000;
+  const clock = document.getElementById("examClock");
+  const tick = async () => {
+    const left = Math.max(0, end - Date.now());
+    const m = Math.floor(left / 60000), s = Math.floor((left % 60000) / 1000);
+    if (clock) clock.textContent = String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0");
+    if (left <= 0) {
+      clearInterval(window._examT); window._examT = null;
+      const f = document.getElementById("examForm");
+      const id = f && f.dataset.id;
+      const t = id && byId(S.tasks, id);
+      if (t && S.me && !mySub(t.id)) { await submitExam(t, true); }
+      if (f) f.outerHTML = `<div class="empty"><b>خلص وقت الامتحان</b><p style="margin-top:8px">اتسلّم اللي جاوبته تلقائيًا. تقدر تراجع الدرس وتعيد المحاولة بعدين.</p><a class="btn btn-dark" href="#/l/${t ? t.lessonId : ""}">رجوع للدرس</a></div>`;
+    }
+  };
+  tick();
+  window._examT = setInterval(tick, 1000);
+}
+
 function afterRender(scroll) {
+  startExamTimer();
   if (scroll !== false) window.scrollTo({ top: 0, behavior: "instant" });
   const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: .12 });
   $$("[data-rv]").forEach((el, i) => { el.style.transitionDelay = (i % 4) * 70 + "ms"; io.observe(el); });
@@ -1064,7 +1092,7 @@ function viewLogin(mode) {
       <div class="or">أو</div>
       <form data-form="auth" data-mode="${signup ? "signup" : "signin"}">
         ${signup ? `<div class="fld"><label>الاسم</label><input name="name" required placeholder="اسمك"></div>
-        <div class="fld"><label>رقم الموبايل</label><input name="phone" inputmode="tel" placeholder="01xxxxxxxxx"></div>` : ""}
+        <div class="fld"><label>رقم الموبايل</label><input name="phone" inputmode="tel" required pattern="[0-9+ ]{8,}" placeholder="01xxxxxxxxx" dir="ltr"></div>` : ""}
         <div class="fld"><label>الإيميل</label><input name="email" type="email" required placeholder="you@email.com" dir="ltr"></div>
         <div class="fld"><label>الباسورد</label><input name="pass" type="password" required minlength="6" placeholder="••••••" dir="ltr"></div>
         <button class="btn btn-dark btn-block" style="margin-top:8px">${signup ? "إنشاء الحساب" : "دخول"}</button>
@@ -1291,6 +1319,25 @@ function viewLesson(lid) {
 }
 
 /* ------------------------------ task page ------------------------------ */
+async function submitExam(t, auto) {
+  const qs = t.questions || [];
+  let score = 0, total = 0, essay = 0;
+  const answers = [];
+  qs.forEach((q, i) => {
+    const marks = Number(q.marks != null ? q.marks : 1);
+    total += marks;
+    const sel = document.querySelector('input[name="q' + i + '"]:checked');
+    if (q.type === "essay") { essay++; answers.push((document.querySelector('textarea[name="a' + i + '"]') || {}).value || ""); return; }
+    const v = sel ? Number(sel.value) : -1;
+    answers.push(v);
+    if (v === Number(q.a)) score += marks;
+  });
+  const sub = { id: uid(), taskId: t.id, courseId: t.courseId, uid: S.me.id, score, total, essay, answers, auto: !!auto, at: Date.now() };
+  await DB.put("subs", sub);
+  S.subs = S.subs.filter(s => !(s.taskId === t.id && s.uid === S.me.id)).concat([sub]);
+  return { score, total, auto: !!auto };
+}
+
 function viewTask(tid) {
   const t = byId(S.tasks, tid);
   if (!t) return publicShell(`<div class="page"><div class="wrap"><div class="empty"><b>المهمة مش موجودة</b></div></div></div>`);
@@ -1306,14 +1353,18 @@ function viewTask(tid) {
           <a class="btn btn-soft" href="#/l/${t.lessonId}">رجوع للدرس</a>
           <a class="btn btn-dark" href="#/c/${t.courseId}">الكورس</a></div></div>`);
   }
+  const totalMarks = (t.questions || []).reduce((a, q) => a + Number(q.marks != null ? q.marks : 1), 0);
   const body = t.type === "exam"
-    ? `<form data-form="task" data-id="${t.id}">
+    ? `${t.duration ? `<div class="exam-timer" id="examTimer" data-mins="${Number(t.duration)}"><span>الوقت الباقي</span><b class="en" id="examClock">--:--</b></div>` : ""}
+      <form data-form="task" data-id="${t.id}" id="examForm">
         ${(t.questions || []).map((q, qi) => `<div class="q">
-          <span class="qn">QUESTION ${String(qi + 1).padStart(2, "0")}</span>
+          <span class="qn">QUESTION ${String(qi + 1).padStart(2, "0")} · ${Number(q.marks != null ? q.marks : 1)} درجة</span>
           <h3>${esc(q.q)}</h3>
-          ${q.options.map((o, oi) => `<label class="opt"><input type="radio" name="q${qi}" value="${oi}" required><span>${esc(o)}</span></label>`).join("")}
+          ${q.type === "essay"
+            ? `<textarea name="a${qi}" placeholder="اكتب إجابتك…" style="min-height:120px;background:var(--paper);border-radius:14px;border:0;padding:14px;font:inherit;width:100%"></textarea>`
+            : (q.options || []).map((o, oi) => `<label class="opt"><input type="radio" name="q${qi}" value="${oi}"><span>${esc(o)}</span></label>`).join("")}
         </div>`).join("")}
-        <button class="btn btn-lime btn-block" style="margin-top:6px">سلّم الامتحان</button>
+        <button class="btn btn-lime btn-block" style="margin-top:6px">سلّم الامتحان${totalMarks ? ` (${totalMarks} درجة)` : ""}</button>
       </form>`
     : `<form data-form="homework" data-id="${t.id}">
         <div class="q"><span class="qn">HOMEWORK</span><h3>${esc(t.prompt || t.title)}</h3>
@@ -1603,16 +1654,34 @@ function openLessonModal(id, courseId) {
     </form>`);
 }
 
-function qRow(q = { q: "", options: ["", "", "", ""], a: 0 }) {
-  return `<div class="qrow" style="background:var(--paper);border-radius:14px;padding:12px;margin-bottom:10px">
-    <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px">
-      <input class="qt" placeholder="السؤال" value="${esc(q.q)}" style="flex:1;height:42px;border-radius:10px;border:0;padding:0 12px;font:inherit;font-size:13.5px">
+function qRow(q = {}) {
+  const k = q._k || Math.random().toString(36).slice(2, 6);
+  const type = q.type || "mcq";
+  const opts = q.options && q.options.length ? q.options : ["", "", "", ""];
+  const marks = q.marks != null ? q.marks : 1;
+  return `<div class="qrow" data-k="${k}" style="background:var(--paper);border-radius:14px;padding:12px;margin-bottom:10px">
+    <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px;flex-wrap:wrap">
+      <input class="qt" placeholder="السؤال" value="${esc(q.q || "")}" style="flex:1;min-width:160px;height:42px;border-radius:10px;border:0;padding:0 12px;font:inherit;font-size:13.5px">
+      <select class="qtype" style="height:42px;border-radius:10px;border:0;padding:0 10px;font:inherit;font-size:12.5px;background:#fff">
+        <option value="mcq" ${type === "mcq" ? "selected" : ""}>اختيار من متعدد</option>
+        <option value="tf" ${type === "tf" ? "selected" : ""}>صح / غلط</option>
+        <option value="essay" ${type === "essay" ? "selected" : ""}>مقالي</option>
+      </select>
+      <label style="display:flex;align-items:center;gap:6px;font-size:11px;font-weight:800;color:var(--muted)">الدرجة
+        <input class="qm" type="number" min="0" step="0.5" value="${marks}" style="width:58px;height:42px;border-radius:10px;border:0;padding:0 8px;font:inherit;font-size:13px;background:#fff"></label>
       <button type="button" class="x" data-act="del-q" style="width:30px;height:30px;flex:none">${ic("x")}</button></div>
-    ${[0, 1, 2, 3].map(i => `<div style="display:flex;gap:8px;align-items:center;margin-bottom:6px">
-      <input class="qo" data-i="${i}" placeholder="اختيار ${i + 1}" value="${esc(q.options[i] || "")}" style="flex:1;height:38px;border-radius:10px;border:0;padding:0 12px;font:inherit;font-size:13px">
-      <label style="display:flex;align-items:center;gap:5px;font-size:11px;font-weight:800;color:var(--muted);white-space:nowrap">
-        <input type="radio" name="correct-${q._k || Math.random().toString(36).slice(2, 6)}" class="qa" ${q.a === i ? "checked" : ""} data-i="${i}"> صح</label>
-    </div>`).join("")}
+    <div class="qopts" style="display:${type === "mcq" ? "block" : "none"}">
+      ${[0, 1, 2, 3].map(i => `<div style="display:flex;gap:8px;align-items:center;margin-bottom:6px">
+        <input class="qo" data-i="${i}" placeholder="اختيار ${i + 1}" value="${esc(opts[i] || "")}" style="flex:1;height:38px;border-radius:10px;border:0;padding:0 12px;font:inherit;font-size:13px">
+        <label style="display:flex;align-items:center;gap:5px;font-size:11px;font-weight:800;color:var(--muted);white-space:nowrap">
+          <input type="radio" name="correct-${k}" class="qa" ${q.a === i ? "checked" : ""} data-i="${i}"> صح</label>
+      </div>`).join("")}
+    </div>
+    <div class="qtf" style="display:${type === "tf" ? "flex" : "none"};gap:16px;font-size:12.5px;font-weight:800;color:var(--muted)">
+      <label style="display:flex;align-items:center;gap:6px"><input type="radio" name="correct-${k}" class="qa2" ${q.a === 0 ? "checked" : ""} data-i="0"> صح</label>
+      <label style="display:flex;align-items:center;gap:6px"><input type="radio" name="correct-${k}" class="qa2" ${q.a === 1 ? "checked" : ""} data-i="1"> غلط</label>
+    </div>
+    <div class="qessay" style="display:${type === "essay" ? "block" : "none"};font-size:12px;color:var(--muted);font-weight:700">السؤال المقالي بيتصحح يدوي من المدرسة.</div>
   </div>`;
 }
 
@@ -1628,6 +1697,8 @@ function openTaskModal(id, courseId) {
       </div>
       <div class="fld"><label style="display:flex;align-items:center;gap:8px;cursor:pointer">
         <input type="checkbox" name="required" ${t?.required ? "checked" : ""} style="width:18px;height:18px;accent-color:#B3D211"> لازم تتحل عشان الطالب يكمل</label></div>
+      <div class="fld"><label>مدة الامتحان (بالدقايق — سيبها فاضية لو مفيش وقت)</label>
+        <input name="duration" type="number" min="0" inputmode="numeric" value="${t?.duration || ""}" placeholder="مثال: 30" dir="ltr"></div>
       <div class="fld"><label>نص الواجب (للواجب فقط)</label><textarea name="prompt" rows="2">${esc(t?.prompt || "")}</textarea></div>
       <div class="fld"><label>أسئلة الامتحان</label>
         <div id="qrows">${(t?.questions || []).map(q => qRow({ ...q, _k: Math.random().toString(36).slice(2, 6) })).join("")}</div>
@@ -1745,6 +1816,14 @@ document.addEventListener("input", e => {
 
 document.addEventListener("change", async e => {
   const el = e.target;
+  if (el.classList && el.classList.contains("qtype")) {
+    const row = el.closest(".qrow");
+    const v = el.value;
+    row.querySelector(".qopts").style.display = v === "mcq" ? "block" : "none";
+    row.querySelector(".qtf").style.display = v === "tf" ? "flex" : "none";
+    row.querySelector(".qessay").style.display = v === "essay" ? "block" : "none";
+    return;
+  }
   if (el.matches('input[type=file][data-target]')) {
     const f = el.files && el.files[0]; if (!f) return;
     const data = await compress(f, 900, .78);
@@ -1785,10 +1864,9 @@ document.addEventListener("submit", async e => {
     closeModal(); toast("وصل طلبك، مستني موافقة المدرسة"); return render();
   }
   if (kind === "task") {
-    const t = byId(S.tasks, id); let score = 0;
-    (t.questions || []).forEach((q, i) => { if (Number(fd.get("q" + i)) === Number(q.a)) score++; });
-    await DB.put("subs", { id: uid(), taskId: t.id, courseId: t.courseId, uid: S.me.id, score, total: (t.questions || []).length, at: Date.now() });
-    toast("اتسلّم"); return render();
+    const t = byId(S.tasks, id);
+    const r = await submitExam(t, false);
+    toast(r.auto ? "خلص وقت الامتحان — اتسلّم تلقائيًا" : "اتسلّم"); return render();
   }
   if (kind === "homework") {
     const t = byId(S.tasks, id);
@@ -1813,13 +1891,20 @@ document.addEventListener("submit", async e => {
   }
   if (kind === "taskedit") {
     const questions = [...f.querySelectorAll(".qrow")].map(row => {
+      const type = row.querySelector(".qtype").value;
+      const marks = Math.max(0, Number(row.querySelector(".qm").value || 1));
       const opts = [...row.querySelectorAll(".qo")].map(i => i.value.trim());
-      const correct = [...row.querySelectorAll(".qa")].findIndex(r => r.checked);
-      return { q: row.querySelector(".qt").value.trim(), options: opts, a: correct < 0 ? 0 : correct };
+      const radios = [...row.querySelectorAll(".qa,.qa2")];
+      const correct = radios.findIndex(r => r.checked);
+      const a = correct < 0 ? 0 : Number(radios[correct].dataset.i);
+      if (type === "tf") return { q: row.querySelector(".qt").value.trim(), type, marks, options: ["صح", "غلط"], a };
+      if (type === "essay") return { q: row.querySelector(".qt").value.trim(), type, marks, options: [], a: -1 };
+      return { q: row.querySelector(".qt").value.trim(), type: "mcq", marks, options: opts, a };
     }).filter(q => q.q);
     const data = {
       id: id || uid(), courseId: f.dataset.course, lessonId: fd.get("lessonId"), type: fd.get("type"),
-      title: fd.get("title"), required: !!fd.get("required"), prompt: fd.get("prompt"), questions,
+      title: fd.get("title"), required: !!fd.get("required"), prompt: fd.get("prompt"),
+      duration: Number(fd.get("duration") || 0), questions,
       order: Number((id ? (byId(S.tasks, id) || {}).order : S.tasks.filter(t => t.courseId === f.dataset.course).length + 1)),
       createdAt: Date.now()
     };
