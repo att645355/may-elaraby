@@ -789,7 +789,7 @@ const Auth = {
         try { await fb.auth.signInWithRedirect(p); } catch (e2) { showAuthErr(authErr(e2)); }
         return;
       }
-      if (/popup-closed-by-user|cancelled-popup-request/.test(c)) { showAuthErr("اتقفلت نافذة جوجل قبل ما تختار حسابك — جرب تاني."); return; }
+      if (/popup-closed-by-user|cancelled-popup-request/.test(c)) { showAuthErr("جوجل ماردّش بجلسة، جرب تاني.", true); return; }
       showAuthErr(authErr(e));
     }
   },
@@ -827,9 +827,22 @@ function authErr(e) {
   return "حصلت مشكلة، جرب تاني";
 }
 
-function showAuthErr(msg) {
+function showAuthErr(msg, retry) {
   const box = document.querySelector("#authErr");
-  if (box) { box.textContent = msg || ""; box.classList.toggle("on", !!msg); }
+  if (box) {
+    box.textContent = "";
+    if (msg) box.append(document.createTextNode(msg));
+    if (retry) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "btn btn-dark btn-sm";
+      b.style.marginTop = "10px";
+      b.textContent = "جرّب تاني";
+      b.onclick = () => { showAuthErr(""); Auth.google(); };
+      box.append(document.createElement("br"), b);
+    }
+    box.classList.toggle("on", !!msg);
+  }
   if (msg) toast(msg);
 }
 function setAuthBusy(on) {
