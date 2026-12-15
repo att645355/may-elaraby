@@ -529,6 +529,10 @@ input[type=file]{display:none}
 .g-btn.g-alt{margin-top:10px;background:#fff;border:1px solid var(--line)}
 .g-btn.g-alt svg{width:19px;height:19px;stroke:var(--ink)}
 .auth-note{font-size:12px;color:var(--muted);line-height:1.8;margin:10px 2px 0;font-weight:600}
+
+.todo>svg{width:18px;height:18px;flex:none;color:var(--muted)}
+.todo b{line-height:1.5}
+.todo small{display:block;margin-top:2px;line-height:1.5}
 </style>
 </head>
 <body>
@@ -774,57 +778,20 @@ const Auth = {
     if (DEMO) { openLoginDemo("google"); return; }
     const p = new firebase.auth.GoogleAuthProvider();
     p.setCustomParameters({ prompt: "select_account" });
-    const small = (window.matchMedia && window.matchMedia("(max-width: 820px)").matches) ||
-      /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
-    const redirect = async () => {
-      if (sessionStorage.getItem("may_g_redirect") === "1") return;
-      sessionStorage.setItem("may_g_redirect", "1");
-      setAuthBusy(true);
-      try { await fb.auth.signInWithRedirect(p); }
-      catch (e2) { setAuthBusy(false); showAuthErr(authErr(e2)); }
-    };
-    if (small) return redirect();
-    setAuthBusy(true);
+    setAuthBusy(true); showAuthErr("");
     try {
-      await Promise.race([
-        fb.auth.signInWithPopup(p),
-        new Promise((_, rej) => setTimeout(() => rej({ code: "popup-timeout" }), 6000)),
-      ]);
+      await fb.auth.signInWithPopup(p);
       setAuthBusy(false);
     } catch (e) {
       const c = (e && e.code) || "";
-      if (c === "popup-timeout" || /popup-blocked|popup-closed-by-user|operation-not-supported|cancelled-popup-request|web-storage-unsupported/.test(c)) { return redirect(); }
-      setAuthBusy(false); showAuthErr(authErr(e));
-    }
-  },
-  async email(email, pass, mode, extra = {}) {
-    if (DEMO) {
-      let u = S.users.find(x => (x.email || "").toLowerCase() === email.toLowerCase());
-      if (!u) {
-        u = { id: uid(), name: extra.name || email.split("@")[0], email, phone: extra.phone || "", role: email.toLowerCase() === "admin@may.app" ? "admin" : "student", createdAt: Date.now() };
-        S.users.push(u); saveLocal();
-      }
-      S.me = u; localStorage.setItem("may_me", u.id); go("/me"); toast("أهلًا " + u.name); return;
-    }
-    setAuthBusy(true); showAuthErr("");
-    try {
-      if (mode === "signup") {
-        const cred = await fb.auth.createUserWithEmailAndPassword(email, pass);
-        await cred.user.updateProfile({ displayName: extra.name || "" });
-        await fb.db.collection("may_users").doc(cred.user.uid).set({
-          id: cred.user.uid, name: extra.name || email.split("@")[0], email, phone: extra.phone || "",
-          photo: "", role: "student", createdAt: Date.now()
-        }, { merge: true });
-      } else {
-        await fb.auth.signInWithEmailAndPassword(email, pass);
-      }
-      go("/me");
       setAuthBusy(false);
-    } catch (e) { setAuthBusy(false); showAuthErr(authErr(e)); }
-  },
-  async out() {
-    if (DEMO) { S.me = null; localStorage.removeItem("may_me"); go("/"); return; }
-    await fb.auth.signOut(); go("/");
+      if (/popup-blocked|operation-not-supported|web-storage-unsupported/.test(c)) {
+        try { await fb.auth.signInWithRedirect(p); } catch (e2) { showAuthErr(authErr(e2)); }
+        return;
+      }
+      if (/popup-closed-by-user|cancelled-popup-request/.test(c)) { showAuthErr("اتقفلت نافذة جوجل قبل ما تختار حسابك — جرب تاني."); return; }
+      showAuthErr(authErr(e));
+    }
   },
   async emailLink(email) {
     if (DEMO) { toast("وضع المعاينة: مش محتاج تسجيل دخول"); return; }
