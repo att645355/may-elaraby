@@ -823,6 +823,7 @@ function authErr(e) {
   if (m.includes("expired-action-code")) return "اللينك ده انتهت صلاحيته، ابعت واحد جديد";
   if (m.includes("invalid-action-code")) return "اللينك ده مستخدم قبل كده أو مش صح";
   if (m.includes("too-many-requests")) return "محاولات كتير، استنى شوية وجرب تاني";
+  if (m.includes("operation-not-allowed")) return "الدخول بلينك على الإيميل لسه مش مفعّل في Firebase — يتفعّل من Console ← Authentication ← Sign-in method";
   return "حصلت مشكلة، جرب تاني";
 }
 
