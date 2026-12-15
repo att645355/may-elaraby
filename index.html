@@ -359,7 +359,7 @@ img{max-width:100%;display:block}
 .card-h h2{font-size:15.5px;font-weight:900}
 .card-h .sub{font-size:12px;color:var(--muted);font-weight:600}
 .tbl{width:100%;border-collapse:collapse;font-size:13.5px}
-.tbl th{text-align:start;font-size:11px;color:var(--muted2);font-weight:800;letter-spacing:.08em;text-transform:uppercase;padding:9px 10px;font-family:var(--en)}
+.tbl th{text-align:start;font-size:11.5px;color:var(--muted2);font-weight:800;padding:9px 10px;font-family:var(--ar)}
 .tbl td{padding:11px 10px;border-top:1px solid var(--line);vertical-align:middle}
 .tbl tr:hover td{background:#FAFBF6}
 .tbl .u{display:flex;align-items:center;gap:10px}
@@ -1064,17 +1064,22 @@ const courseTasks = cid => slugOrder(S.tasks.filter(t => t.courseId === cid));
 const mySub = tid => S.subs.find(s => s.taskId === tid && s.uid === S.me?.id);
 function lessonDone(l) {
   const req = lessonTasks(l.id).filter(t => t.required);
-  return req.every(t => !!mySub(t.id));
+  return req.length > 0 && req.every(t => !!mySub(t.id));
 }
 function lessonUnlocked(cid, idx) {
   const ls = courseLessons(cid);
   if (idx === 0) return true;
-  return lessonDone(ls[idx - 1]);
+  const req = lessonTasks(ls[idx - 1].id).filter(t => t.required);
+  return req.length === 0 || req.every(t => !!mySub(t.id));
 }
 function courseProgress(cid) {
+  const req = courseTasks(cid).filter(t => t.required);
+  if (!req.length) return 0;
+  return Math.round(req.filter(t => !!mySub(t.id)).length / req.length * 100);
+}
+function nextLesson(cid) {
   const ls = courseLessons(cid);
-  if (!ls.length) return 0;
-  return Math.round(ls.filter(lessonDone).length / ls.length * 100);
+  return ls.find(l => !lessonDone(l)) || ls[0] || {};
 }
 
 function viewMe() {
@@ -1097,7 +1102,7 @@ function viewMe() {
     const p = courseProgress(c.id);
     return `<div class="myc" data-act="go" data-href="#/c/${c.id}" style="margin-bottom:10px">
               <img src="${esc(c.image || "images/board.jpg")}" alt="">
-              <div class="b"><h3>${esc(c.title)}</h3><p>${courseLessons(c.id).filter(lessonDone).length} من ${courseLessons(c.id).length} درس · ${p}%</p>
+              <div class="b"><h3>${esc(c.title)}</h3><p>${courseTasks(c.id).filter(t => t.required && mySub(t.id)).length} من ${courseTasks(c.id).filter(t => t.required).length} مهمة مطلوبة · ${p}%</p>
                 <div class="prog"><span style="width:${p}%"></span></div></div></div>`;
   }).join("") : `<div class="empty"><div class="ic">${ic("book")}</div><b>مفيش كورسات في حسابك</b><p>اختار كورس من صفحة الكورسات وابدأ.</p></div>`}
         </div>
@@ -1160,7 +1165,7 @@ function viewCourse(cid) {
   const cta = !S.me
     ? `<a class="btn btn-lime" href="#/login">ادخل عشان تبدأ ${ic("arrow")}</a>`
     : enrolled
-      ? `<a class="btn btn-lime" href="#/l/${(ls.find(l => !lessonDone(l)) || ls[0] || {}).id || ""}">${prog > 0 ? "كمّل الكورس" : "ابدأ أول درس"} ${ic("arrow")}</a>`
+      ? `<a class="btn btn-lime" href="#/l/${nextLesson(c.id).id || ""}">${prog > 0 ? "كمّل الكورس" : "ابدأ أول درس"} ${ic("arrow")}</a>`
       : paid
         ? (pend ? `<span class="chip warn">طلبك قيد المراجعة</span>` : `<button class="btn btn-lime" data-act="pay" data-course="${c.id}">ادفع وافتح الكورس ${ic("wallet")}</button>`)
         : `<button class="btn btn-lime" data-act="enroll-free" data-course="${c.id}">فعّل الكورس مجانًا ${ic("arrow")}</button>`;
@@ -1236,7 +1241,7 @@ function viewLesson(lid) {
   return appShell(`
     <a class="link-arrow" href="#/c/${c.id}" style="margin-bottom:18px;display:inline-flex">${ic("arrow")} ${esc(c.title)}</a>
     <h1 style="font-size:clamp(20px,2.6vw,28px);font-weight:900;margin-bottom:6px">${esc(l.title)}</h1>
-    <p style="color:var(--muted);font-size:13px;font-weight:700;margin-bottom:18px">درس ${idx + 1} من ${ls.length}</p>
+    <p style="color:var(--muted);font-size:13px;font-weight:700;margin-bottom:18px">درس ${idx + 1} من ${ls.length}${lessonDone(l) ? ` · <span style="color:var(--lime-deep)">مهامك المطلوبة خلصت ✓</span>` : ""}</p>
     <div class="player" style="margin-bottom:16px">${player}</div>
     ${l.note ? `<div class="panel" style="margin-bottom:16px"><p style="font-size:14.5px;line-height:1.9;color:#3A4046">${esc(l.note)}</p></div>` : ""}
     ${ts.length ? `<div class="panel" style="margin-bottom:16px"><h3>مهام الدرس</h3><div class="tasks">${ts.map(t => {
@@ -1443,10 +1448,10 @@ function adminCourse(cid) {
     </div>`;
 }
 function courseProgressFor(uid_, cid) {
-  const ls = courseLessons(cid);
-  if (!ls.length) return 0;
-  const done = ls.filter(l => lessonTasks(l.id).filter(t => t.required).every(t => S.subs.find(s => s.taskId === t.id && s.uid === uid_))).length;
-  return Math.round(done / ls.length * 100);
+  const req = S.tasks.filter(t => t.courseId === cid && t.required);
+  if (!req.length) return 0;
+  const done = req.filter(t => S.subs.find(s => s.taskId === t.id && s.uid === uid_)).length;
+  return Math.round(done / req.length * 100);
 }
 
 function adminPayments() {
