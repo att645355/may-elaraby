@@ -79,7 +79,7 @@ img{max-width:100%;display:block}
 .hero::after{content:"";position:absolute;inset:0;opacity:.55;
   background-image:linear-gradient(rgba(255,255,255,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.045) 1px,transparent 1px);
   background-size:74px 74px;mask-image:radial-gradient(120% 90% at 50% 0%,#000 30%,transparent 78%)}
-.hero-in{position:relative;z-index:2;display:grid;grid-template-columns:1.02fr .98fr;gap:30px;align-items:center;padding:120px 0 54px;min-height:min(800px,90vh)}
+.hero-in{position:relative;z-index:2;display:grid;grid-template-columns:1.02fr .98fr;gap:30px;align-items:center;padding:120px 24px 54px;min-height:min(800px,90vh)}
 .hero-copy{max-width:560px}
 .eyebrow{display:inline-flex;align-items:center;gap:9px;font-family:var(--en);font-size:11.5px;letter-spacing:.22em;text-transform:uppercase;font-weight:600;color:rgba(255,255,255,.62)}
 .eyebrow i{width:7px;height:7px;border-radius:50%;background:var(--lime);box-shadow:0 0 0 4px rgba(199,228,44,.18)}
@@ -166,7 +166,7 @@ img{max-width:100%;display:block}
 /* ============ about ============ */
 .about{background:var(--ink);color:#fff;border-radius:44px;margin:0 14px;overflow:hidden;position:relative}
 .about::before{content:"";position:absolute;inset:0;background:radial-gradient(700px 500px at 80% 20%,rgba(199,228,44,.16),transparent 60%)}
-.about-in{position:relative;display:grid;grid-template-columns:.86fr 1.14fr;gap:56px;align-items:center;padding:80px 0}
+.about-in{position:relative;display:grid;grid-template-columns:.86fr 1.14fr;gap:56px;align-items:center;padding:80px 24px}
 .about-visual{position:relative}
 .arch{border-radius:260px 260px 26px 26px;overflow:hidden;background:#1B1E22;aspect-ratio:4/5}
 .arch img{width:100%;height:100%;object-fit:cover;object-position:50% 30%}
@@ -192,7 +192,7 @@ img{max-width:100%;display:block}
 /* ============ payment ============ */
 .pay{background:var(--ink);color:#fff;border-radius:44px;margin:0 14px 42px;overflow:hidden;position:relative}
 .pay::before{content:"";position:absolute;inset:0;background:radial-gradient(600px 400px at 12% 100%,rgba(199,228,44,.18),transparent 60%)}
-.pay-in{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:50px;align-items:center;padding:70px 0}
+.pay-in{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:50px;align-items:center;padding:70px 24px}
 .pay h2{font-size:clamp(26px,3vw,38px);font-weight:900;line-height:1.2;letter-spacing:-.02em;margin:14px 0 16px}
 .pay p{color:rgba(255,255,255,.64);font-size:15px;line-height:1.9;max-width:44ch}
 .pay-num{margin-top:28px;display:flex;align-items:center;gap:14px;background:rgba(255,255,255,.06);border-radius:20px;padding:16px 20px;max-width:360px}
@@ -408,11 +408,11 @@ img{max-width:100%;display:block}
 
 /* ============ responsive ============ */
 @media (max-width:1040px){
-  .hero-in{grid-template-columns:1fr;gap:6px;padding:96px 0 26px;min-height:0}
+  .hero-in{grid-template-columns:1fr;gap:6px;padding:96px 24px 26px;min-height:0}
   .hero-copy{max-width:none;display:contents}
   .hero-visual{height:min(520px,58vh);min-height:400px;margin-top:10px;order:4}
   .board-card{width:160px;bottom:20px;inset-inline-start:0}
-  .about-in,.pay-in{grid-template-columns:1fr;gap:34px;padding:56px 0}
+  .about-in,.pay-in{grid-template-columns:1fr;gap:34px;padding:56px 18px}
   .course-grid,.steps{grid-template-columns:1fr 1fr}
   .grid2{grid-template-columns:1fr}
   .kpis{grid-template-columns:1fr 1fr}
@@ -431,7 +431,7 @@ img{max-width:100%;display:block}
   .nav-links a{display:none}
   .nav-links a.keep{display:block}
   .hero{border-radius:0 0 30px 30px}
-  .hero h1{font-size:clamp(40px,11vw,58px)}
+  .hero h1{font-size:clamp(32px,9.4vw,52px);max-width:100%;overflow-wrap:break-word}
   .hero .lede{font-size:15.5px}
   .hero-meta{gap:16px}
   .hero-visual{height:360px;min-height:0;order:4;margin-top:18px}
@@ -487,14 +487,35 @@ input[type=file]{display:none}
 /* mobile hero order + spacing (final override) */
 @media (max-width:1040px){
   .hero{padding-top:0;margin-top:0}
-  .hero-in{padding:100px 0 24px;min-height:0;gap:6px;align-items:start}
+  .hero-in{padding:100px 24px 24px;min-height:0;gap:6px;align-items:start}
   .hero-copy{display:contents}
   .hero-visual{order:4;margin-top:16px}
   .hero-meta{order:5;margin-top:20px}
 }
 @media (max-width:720px){
-  .hero-in{padding:92px 0 20px}
+  .hero-in{padding:92px 18px 20px}
   .hero-visual{height:330px}
+}
+
+/* about button + panel */
+.about-btn{display:flex;align-items:center;gap:11px;padding:6px 16px 6px 6px;border-radius:999px;background:rgba(255,255,255,.07);transition:.2s}
+.about-btn:hover{background:rgba(255,255,255,.12)}
+.about-btn img{width:40px;height:40px;border-radius:50%;object-fit:cover;object-position:50% 18%;flex:none}
+.about-btn b{display:block;font-size:11px;letter-spacing:.14em;font-weight:600;color:#fff}
+.about-btn small{display:block;font-size:11px;color:rgba(255,255,255,.5);font-weight:700;margin-top:2px}
+.about-panel{display:grid;grid-template-columns:200px 1fr;gap:20px;align-items:start}
+.ap-img{position:relative;border-radius:120px 120px 18px 18px;overflow:hidden;aspect-ratio:3/4;background:#EDEFE4}
+.ap-img img{width:100%;height:100%;object-fit:cover;object-position:50% 25%}
+.ap-badge{position:absolute;bottom:8px;left:50%;translate:-50% 0;background:var(--lime);color:var(--ink);font-size:9px;font-weight:600;letter-spacing:.12em;padding:5px 10px;border-radius:999px;white-space:nowrap}
+.ap-txt p{font-size:14px;line-height:1.95;color:#3A4046;margin-bottom:12px}
+.ap-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:16px}
+.ap-stats div{background:var(--paper);border-radius:14px;padding:12px}
+.ap-stats b{display:block;font-family:var(--en);font-size:20px;font-weight:700}
+.ap-stats span{font-size:11px;color:var(--muted);font-weight:700}
+@media (max-width:720px){
+  .about-panel{grid-template-columns:1fr;gap:16px}
+  .ap-img{max-width:170px;margin:0 auto}
+  .foot-bot{justify-content:center;text-align:center}
 }
 </style>
 </head>
@@ -894,11 +915,15 @@ function footer() {
     <div class="foot-in">
       <div>${brand()}<p>مدرسة إنجليزي. كورسات بالفيديو، واجبات وامتحانات، ومتابعة من المدرسة.</p></div>
       <div class="foot-links">
-        <div><b>المدرسة</b><a href="#/courses">الكورسات</a><a href="#/#about">عن المدرسة</a><a href="#/#how">إزاي بتشتغل</a></div>
+        <div><b>المدرسة</b><a href="#/courses">الكورسات</a><a href="#/#how">إزاي بتشتغل</a><a href="#" data-act="about">عن المدرسة</a></div>
         <div><b>حسابك</b><a href="#/login">تسجيل الدخول</a><a href="#/me">كورساتي</a></div>
       </div>
     </div>
     <div class="foot-bot">
+      <button class="about-btn" data-act="about">
+        <img src="images/avatar.jpg" alt="">
+        <span><b class="en">MAY EL-ARABY</b><small>عن المدرسة</small></span>
+      </button>
       <div class="socials"><span title="إنستجرام">${ic("instagram")}</span><span title="فيسبوك">${ic("facebook")}</span><span title="واتساب">${ic("whatsapp")}</span></div>
       <span>© ${new Date().getFullYear()} مي العربي — كل الحقوق محفوظة.</span>
     </div>
@@ -969,26 +994,8 @@ function viewHome() {
     <div class="course-grid">${pub.length ? pub.slice(0, 6).map(card).join("") : `<div class="empty" style="grid-column:1/-1"><div class="ic">${ic("book")}</div><b>مفيش كورسات متاحة دلوقتي</b><p>قريب جدًا هنضيف الكورسات.</p></div>`}</div>
   </div></section>
 
-  <section class="about" id="about"><div class="wrap about-in">
-    <div class="about-visual" data-rv>
-      <div class="arch"><img src="images/portrait.jpg" alt="مي العربي"></div>
-      <div class="about-badge">English<small>MAY EL-ARABY</small></div>
-    </div>
-    <div class="about-txt" data-rv>
-      <span class="eyebrow">02 — عن المدرسة</span>
-      <h2>الشرح بسيط، والمتابعة جد.</h2>
-      <p>مدرسة إنجليزي. الشرح بالعربي والإنجليزي مع بعض، خطوة خطوة، وكل درس وراه تدريب صغير عشان المعلومة تثبت.</p>
-      <p>مش محتاج تحفظ. محتاج تفهم القاعدة، وتشوفها في جملة، وتستخدمها بنفسك. عشان كده كل درس فيه فيديو، وكل درس وراه واجب أو امتحان قصير.</p>
-      <div class="about-stats">
-        <div><b class="en">${num(pub.length)}</b><span>كورسات</span></div>
-        <div><b class="en">${num(pub.reduce((a, c) => a + countLessons(c), 0))}</b><span>درس فيديو</span></div>
-        <div><b class="en">${num(pub.reduce((a, c) => a + countTasks(c), 0))}</b><span>واجب وامتحان</span></div>
-      </div>
-    </div>
-  </div></section>
-
   <section class="sec" id="how"><div class="wrap">
-    <div class="sec-head" data-rv><div><span class="eyebrow">03 — إزاي بتشتغل</span><h2>تلات خطوات وتبدأ</h2></div></div>
+    <div class="sec-head" data-rv><div><span class="eyebrow">02 — إزاي بتشتغل</span><h2>تلات خطوات وتبدأ</h2></div></div>
     <div class="steps">
       <div class="step" data-rv><span class="n en">STEP 01</span><div class="ic">${ic("google")}</div><h3>سجّل بجوجل</h3><p>دخول بجوجل أو إيميل وباسورد. حسابك بيحفظ تقدمك في كل كورس.</p></div>
       <div class="step" data-rv><span class="n en">STEP 02</span><div class="ic">${ic("wallet")}</div><h3>اختار كورس وادفع</h3><p>الكورسات المجانية بتفتح على طول. المدفوعة بتبعت طلب دفع، والمدرسة توافق وتفتحه.</p></div>
@@ -1292,6 +1299,24 @@ function viewTask(tid) {
       <h1 style="margin-top:8px">${esc(t.title)}</h1>
       <p>${t.required ? "المهمة دي لازم تتحل عشان تفتح الدرس اللي بعده." : "مهمة اختيارية، بس بتفرق في مستواك."}</p></div></div>
     ${body}`);
+}
+
+/* ------------------------------ about panel ------------------------------ */
+function openAbout() {
+  const pub = S.courses.filter(c => c.published !== false);
+  openModal(`<div class="modal-h"><h2>عن المدرسة</h2><button class="x" data-act="close">${ic("x")}</button></div>
+    <div class="about-panel">
+      <div class="ap-img"><img src="images/portrait.jpg" alt="مي العربي"><span class="ap-badge en">MAY EL-ARABY</span></div>
+      <div class="ap-txt">
+        <p>مدرسة إنجليزي. الشرح بالعربي والإنجليزي مع بعض، خطوة خطوة، وكل درس وراه تدريب صغير عشان المعلومة تثبت.</p>
+        <p>مش محتاج تحفظ. محتاج تفهم القاعدة، وتشوفها في جملة، وتستخدمها بنفسك. عشان كده كل درس فيه فيديو، وكل درس وراه واجب أو امتحان قصير.</p>
+        <div class="ap-stats">
+          <div><b class="en">${num(pub.length)}</b><span>كورسات</span></div>
+          <div><b class="en">${num(pub.reduce((x, c) => x + countLessons(c), 0))}</b><span>درس فيديو</span></div>
+          <div><b class="en">${num(pub.reduce((x, c) => x + countTasks(c), 0))}</b><span>واجب وامتحان</span></div>
+        </div>
+      </div>
+    </div>`);
 }
 
 /* ------------------------------ payment ------------------------------ */
@@ -1628,6 +1653,7 @@ document.addEventListener("click", async e => {
       await DB.put("enroll", { id: "e_" + S.me.id + "_" + cid, uid: S.me.id, courseId: cid, status: "active", createdAt: Date.now() });
       toast("الكورس اتفعّل، يلا نبدأ"); render();
     },
+    about: () => openAbout(),
     showshot: () => { const p = byId(S.pays, id); if (p && p.shot) openModal(`<div class="modal-h"><h2>إيصال الدفع</h2><button class="x" data-act="close">${ic("x")}</button></div><img src="${p.shot}" style="width:100%;border-radius:16px">`); else toast("مفيش صورة مرفقة"); },
     /* admin */
     newcourse: () => openCourseModal(),
