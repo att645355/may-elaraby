@@ -551,6 +551,20 @@ input[type=file]{display:none}
 .todo>svg{width:18px;height:18px;flex:none;color:var(--muted)}
 .todo b{line-height:1.5}
 .todo small{display:block;margin-top:2px;line-height:1.5}
+
+/* mobile: signed-in header has to fit one row */
+@media (max-width:720px){
+  .app-top .in{gap:8px;height:64px}
+  .app-top .brand-txt{display:none}
+  .app-top .btn-sm{height:38px;padding:0 12px;font-size:12px;border-radius:12px}
+  .who{padding:4px;gap:0}
+  .who span{display:none}
+  .who img{width:34px;height:34px}
+  .app-top .icobtn{flex:none}
+  .adm-top>div{flex-wrap:wrap;width:100%}
+  .adm-top .fld{flex:1 1 100%}
+  .adm-top input{width:100%!important}
+}
 </style>
 </head>
 <body>
@@ -707,13 +721,16 @@ async function boot() {
     let snap = await ref.get();
     if (!snap.exists) {
       const admins = (S.settings.adminEmails || []).map(e => String(e).toLowerCase());
+      let extra = {};
+      try { extra = JSON.parse(localStorage.getItem("may_signup") || "{}") || {}; } catch (e) { extra = {}; }
       const doc = {
-        id: fu.uid, name: fu.displayName || (fu.email || "").split("@")[0], email: fu.email || "",
-        phone: fu.phoneNumber || "", photo: fu.photoURL || "",
+        id: fu.uid, name: extra.name || fu.displayName || (fu.email || "").split("@")[0], email: fu.email || "",
+        phone: extra.phone || fu.phoneNumber || "", photo: fu.photoURL || "",
         role: admins.includes((fu.email || "").toLowerCase()) ? "admin" : "student",
         createdAt: Date.now()
       };
       await ref.set(doc).catch(e => console.warn("create user", e.code));
+      localStorage.removeItem("may_signup");
       S.me = doc;
     } else {
       S.me = { id: fu.uid, ...snap.data() };
@@ -811,6 +828,35 @@ const Auth = {
       showAuthErr(authErr(e));
     }
   },
+  async email(email, pass, mode, extra) {
+    const e = String(email || "").trim(), p = String(pass || "");
+    extra = extra || {};
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) { showAuthErr("اكتب إيميل صح"); return; }
+    if (p.length < 6) { showAuthErr("الباسورد لازم 6 حروف على الأقل"); return; }
+    if (DEMO) {
+      let u = S.users.find(x => String(x.email || "").toLowerCase() === e.toLowerCase());
+      if (!u) {
+        if (mode !== "signup") { showAuthErr("مفيش حساب بالإيميل ده"); return; }
+        u = { id: "u_" + Math.random().toString(36).slice(2, 8), name: extra.name || e.split("@")[0], email: e,
+              phone: extra.phone || "", role: "student", createdAt: Date.now() };
+        await DB.put("users", u);
+      }
+      S.me = u; localStorage.setItem("may_me", u.id);
+      showAuthErr(""); toast("أهلًا " + (u.name || "")); go(u.role === "admin" ? "/admin" : "/me");
+      return;
+    }
+    setAuthBusy(true); showAuthErr("");
+    try {
+      if (mode === "signup") {
+        localStorage.setItem("may_signup", JSON.stringify({ name: extra.name || "", phone: extra.phone || "" }));
+        const cred = await fb.auth.createUserWithEmailAndPassword(e, p);
+        if (extra.name) await cred.user.updateProfile({ displayName: extra.name }).catch(() => { });
+      } else {
+        await fb.auth.signInWithEmailAndPassword(e, p);
+      }
+      setAuthBusy(false);
+    } catch (err) { setAuthBusy(false); showAuthErr(authErr(err)); }
+  },
   async emailLink(email) {
     if (DEMO) { toast("وضع المعاينة: مش محتاج تسجيل دخول"); return; }
     const e = String(email || "").trim();
@@ -899,6 +945,14 @@ function openModal(html) {
 function closeModal() { $("#modal").hidden = true; $("#modalCard").innerHTML = ""; document.body.style.overflow = ""; }
 document.addEventListener("click", e => { if (e.target.id === "modal") closeModal(); });
 document.addEventListener("keydown", e => { if (e.key === "Escape") closeModal(); });
+
+/* ------------------------------ demo login ------------------------------ */
+function openLoginDemo() {
+  openModal(`<div class="modal-h"><h2>دخول تجريبي</h2><button class="x" data-act="close">${ic("x")}</button></div>
+    <p style="color:var(--muted);font-size:13px;line-height:1.8;margin-bottom:16px">دي نسخة معاينة على الجهاز. اختار حساب تدخل بيه.</p>
+    <button class="btn btn-lime btn-block" data-act="demologin" data-id="u_demo">دخول كطالب</button>
+    <button class="btn btn-soft btn-block" style="margin-top:10px" data-act="demologin" data-id="u_admin">دخول كأدمن</button>`);
+}
 
 /* ------------------------------ demo data ------------------------------ */
 function seedDemo() {
@@ -1800,6 +1854,11 @@ document.addEventListener("click", async e => {
     google: () => Auth.google(),
     emaillink: () => { const f = document.querySelector('form[data-form="auth"]'); Auth.emailLink(f && f.querySelector('[name=email]') ? f.querySelector('[name=email]').value : ""); },
     logout: () => Auth.out(),
+    demologin: async () => {
+      const u = byId(S.users, id); if (!u) return;
+      S.me = u; localStorage.setItem("may_me", u.id); closeModal();
+      go(u.role === "admin" ? "/admin" : "/me");
+    },
     resetpw: () => Auth.reset(S.me.email),
     pay: () => openPay(cid),
     enrollfree: async () => {
