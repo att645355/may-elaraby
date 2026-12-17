@@ -716,7 +716,7 @@ async function boot() {
     render();
   }, () => { });
   fb.auth.onAuthStateChanged(async fu => {
-    if (!fu) { S.me = null; subscribeAll(); render(); return; }
+    if (!fu) { S.me = null; S.authReady = true; subscribeAll(); render(); return; }
     const ref = fb.db.collection("may_users").doc(fu.uid);
     let snap = await ref.get();
     if (!snap.exists) {
@@ -740,8 +740,10 @@ async function boot() {
         await ref.set({ role: "admin" }, { merge: true }).catch(() => { });
       }
     }
+    S.authReady = true;
     subscribeAll(); render();
   });
+  setTimeout(() => { if (!S.authReady) { S.authReady = true; render(); } }, 6000);
 }
 
 
@@ -1007,7 +1009,7 @@ function seedDemo() {
 const PUBLIC = ["home", "courses", "login"];
 function render() {
   const app = $("#app");
-  if (!S.loaded) { app.innerHTML = `<div style="min-height:100dvh;display:grid;place-items:center;background:#0B0C0E;color:#C7E42C;font-family:var(--en)">MAY EL-ARABY</div>`; return; }
+  if (!S.loaded || (!DEMO && !S.authReady)) { app.innerHTML = `<div style="min-height:100dvh;display:grid;place-items:center;background:#0B0C0E;color:#C7E42C;font-family:var(--en)">MAY EL-ARABY</div>`; return; }
   const r = parse(); S.route = r;
   if (S.me && r.base === "login") { const t = isAdmin() ? "/admin" : "/me"; if (location.hash !== "#" + t) { location.replace("#" + t); return; } }
   const prev = render._last; render._last = location.hash;
