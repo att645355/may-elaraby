@@ -809,6 +809,11 @@ const Auth = {
     if (DEMO) { toast("وضع المعاينة: مش محتاج باسورد أصلًا"); return; }
     try { await fb.auth.sendPasswordResetEmail(email); toast("بعتنالك لينك على الإيميل"); }
     catch (e) { toast(authErr(e)); }
+  },
+  async out() {
+    if (DEMO) { S.me = null; localStorage.removeItem("may_me"); go("/"); render(); return; }
+    try { await fb.auth.signOut(); go("/"); toast("خرجت من الحساب"); }
+    catch (e) { toast("مش قادر أخرج دلوقتي، جرب تاني"); }
   }
 };
 function authErr(e) {
@@ -1247,6 +1252,7 @@ function viewProfile() {
       <p style="color:var(--muted);font-size:13px;line-height:1.8;margin-bottom:14px">${DEMO ? "في الوضع الحقيقي هتقدر تغيّر الباسورد من هنا." : "هنبعتلك لينك على إيميلك تغيّر منه الباسورد."}</p>
       <button class="btn btn-soft btn-sm" data-act="resetpw">تغيير الباسورد</button>
     </div>
+    <button class="btn btn-soft btn-block" style="margin-top:16px" data-act="logout">${ic("logout")} تسجيل الخروج</button>
   </div>`;
 }
 
