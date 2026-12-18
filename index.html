@@ -569,6 +569,16 @@ input[type=file]{display:none}
 
 /* the "أدمن" badge also carries the .admin class used by the admin shell layout */
 .badge.admin{display:inline-flex;min-height:0;grid-template-columns:none;padding:4px 10px}
+
+/* very small phones: stack table rows so row actions stay reachable */
+@media (max-width:520px){
+  .tbl thead{display:none}
+  .tbl,.tbl tbody,.tbl tr,.tbl td{display:block;width:auto}
+  .tbl tr{padding:10px 0;border-top:1px solid var(--line)}
+  .tbl td{border:0;padding:3px 10px}
+  .tbl td:last-child{display:flex;flex-wrap:wrap;gap:6px;padding-top:8px}
+  .tbl td:last-child>*{flex:0 0 auto}
+}
 </style>
 </head>
 <body>
