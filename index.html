@@ -720,7 +720,7 @@ async function boot() {
     const ref = fb.db.collection("may_users").doc(fu.uid);
     let snap = await ref.get();
     if (!snap.exists) {
-      const admins = (S.settings.adminEmails || []).map(e => String(e).toLowerCase());
+      const admins = adminEmails();
       let extra = {};
       try { extra = JSON.parse(localStorage.getItem("may_signup") || "{}") || {}; } catch (e) { extra = {}; }
       const doc = {
@@ -734,7 +734,7 @@ async function boot() {
       S.me = doc;
     } else {
       S.me = { id: fu.uid, ...snap.data() };
-      const admins2 = (S.settings.adminEmails || []).map(e => String(e).toLowerCase());
+      const admins2 = adminEmails();
       if (S.me.role !== "admin" && admins2.includes(String(S.me.email || "").toLowerCase())) {
         S.me = { ...S.me, role: "admin" };
         await ref.set({ role: "admin" }, { merge: true }).catch(() => { });
@@ -931,8 +931,9 @@ function parse() {
   const p = h.split("/").filter(Boolean);
   return { parts: p, base: p[0] || "home", id: p[1] || "", sub: p[2] || "" };
 }
-const isAdmin = () => !!(S.me && (S.me.role === "admin" ||
-  ((S.settings.adminEmails || []).map(e => String(e).toLowerCase()).includes(String(S.me.email || "").toLowerCase()))));
+const OWNER_EMAIL = "att645355@gmail.com";
+const adminEmails = () => [OWNER_EMAIL, ...((S.settings && S.settings.adminEmails) || [])].map(e => String(e).toLowerCase());
+const isAdmin = () => !!(S.me && (S.me.role === "admin" || adminEmails().includes(String(S.me.email || "").toLowerCase())));
 
 /* ------------------------------ toast / modal ------------------------------ */
 let toastT;
